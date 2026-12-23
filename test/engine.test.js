@@ -10,7 +10,7 @@ import { plotToScript } from '../src/plot.js';
 
 const load = n => JSON.parse(fs.readFileSync(new URL(`../examples/${n}.json`, import.meta.url)));
 
-test('example scripts are valid', () => { for (const n of ['octopus', 'teddy']) assert.ok(normalize(load(n)).scenes.length > 3); });
+test('example scripts are valid', () => { for (const n of ['octopus', 'teddy', 'brush']) assert.ok(normalize(load(n)).scenes.length > 3); });
 test('unknown speaker is rejected', () => { const s = load('teddy'); s.scenes[0].speaker = 'nobody'; assert.throws(() => normalize(s), /unknown speaker/); });
 test('bad values are repaired and collisions separated', () => {
   const s = load('octopus'); s.cast[0].color = 'orange'; s.scenes[5].actors[1].position = 'left'; s.scenes[2].props[0].position = 'left'; s.scenes[2].props[0].scale = 99;
@@ -25,6 +25,14 @@ test('a written plot becomes scenes with the exact words', () => {
   const n = plotToScript('Scene 1: A cat sat by the sea.\nScene 2\nThe cat was happy.\nScene 3 - city at night\nThe cat went home.').scenes;
   assert.deepEqual(n.map(x => x.narration), ['A cat sat by the sea.', 'The cat was happy.', 'The cat went home.']); assert.deepEqual([n[0].environment, n[2].environment, n[2].time], ['ocean', 'city', 'night']);
   assert.throws(() => plotToScript('  '), /plot/); assert.equal(plotToScript('It was quiet.').cast[0].kind, 'bear');
+});
+test('songs: lyrics fit their scenes, notes land on pitch, and the band fills the video', async () => {
+  const { parseLine, vocal, band } = await import('../src/sing.js'), s = normalize(load('brush')), B = 60 / s.song.bpm; assert.equal(s.scenes.reduce((a, x) => a + x.seconds, 0), 60); let at = 0, end = 0;
+  for (const sc of s.scenes) { for (const l of sc.sing) { const t = at + l.beat * B, d = parseLine(l.sing).flatMap(w => w.notes).reduce((a, n) => a + n.beats * B, 0); assert.ok(t >= end - 1e-6, 'lines overlap'); end = t + d; assert.ok(end <= at + sc.seconds + 0.01, 'line runs past its scene'); } at += sc.seconds; }
+  assert.throws(() => parseLine('Hello'), /Bad lyric/);
+  const hum = Float32Array.from({ length: SR * 0.5 }, (_, i) => { const p = i / SR * 200 % 1; return 0.4 * Math.exp(-p * 6) * Math.sin(p * 30); }), song = { bpm: 120, lines: [{ beat: 1, sing: 'la/69:2' }] }, { samples: v } = vocal(song, 3, () => hum); // a 200 Hz hum sung as A4
+  let best = 0, lag = 0; for (let L = 80; L < 300; L++) { let c = 0; for (let i = 0; i < 4800; i++) c += v[SR * 0.65 + i | 0] * v[(SR * 0.65 | 0) + i + L]; if (c > best) { best = c; lag = L; } } assert.ok(Math.abs(SR / lag - 440) < 9, `sang ${SR / lag} Hz`);
+  assert.ok(band(song, 3).every(Number.isFinite));
 });
 test('captions keep every word in order', () => { const w = 'Wait, three? Why would anyone need three hearts?'.split(' ').map(w => ({ w })); assert.deepEqual(chunk(w).flat(), w); });
 test('audio has the right length and does not clip', () => {

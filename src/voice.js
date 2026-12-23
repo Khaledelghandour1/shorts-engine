@@ -45,6 +45,9 @@ export function speak(root, text, voice, speed) {
   return { samples, words, duration: samples.length / SR };
 }
 
+/** One word on its own, for singing. */
+export function sayWord(root, word, voice, speed = 0.95) { const e = load(root), r = e.generate({ text: word + '.', sid: VOICES[voice], speed }); return resample(trim(r.samples), r.sampleRate); }
+
 export function envelope(samples, fps) {
   const n = Math.ceil(samples.length / SR * fps), h = SR / fps, out = [];
   for (let f = 0; f < n; f++) { let e = 0, c = 0; for (let i = Math.floor(f * h); i < (f + 1) * h && i < samples.length; i++, c++) e += samples[i] ** 2; out.push(Math.sqrt(e / Math.max(1, c))); }

@@ -8,7 +8,7 @@ export function chunk(words) {
 }
 function outlined(g, s, x, y, fill, w) { g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = '#0b0b12'; g.strokeText(s, x, y); g.fillStyle = fill; g.fillText(s, x, y); }
 
-export function drawOverlay(g, W, H, sc, t, color) {
+export function drawOverlay(g, W, H, sc, t, color, captions = true) {
   const k = W / 1080; g.save(); g.scale(k, k); g.textBaseline = 'middle'; g.textAlign = 'center';
   // headline
   if (sc.headline) {
@@ -19,7 +19,7 @@ export function drawOverlay(g, W, H, sc, t, color) {
   }
   // karaoke captions, inside the Shorts safe area
   const cs = sc.chunks ??= chunk(sc.words), i = cs.findLastIndex(c => t >= c[0].s - 0.04);
-  if (i >= 0 && t < cs[i].at(-1).e + 0.35) {
+  if (captions && i >= 0 && t < cs[i].at(-1).e + 0.35) {
     const c = cs[i], text = c.map(w => w.w.toUpperCase()); let size = 92; g.font = `900 ${size}px ${F}`; const full = g.measureText(text.join(' ')).width; if (full > 880) { size *= 880 / full; g.font = `900 ${size}px ${F}`; }
     const gap = g.measureText(' ').width, ws = text.map(s => g.measureText(s).width), tot = ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1), p = clamp((t - c[0].s + 0.04) / 0.14);
     g.save(); g.translate(540, 1400); g.scale(0.82 + 0.18 * backOut(p), 0.82 + 0.18 * backOut(p)); let x = -tot / 2; const at = c.findLastIndex(w => t >= w.s - 0.02);

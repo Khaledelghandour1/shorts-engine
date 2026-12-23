@@ -51,7 +51,7 @@ function music(mood, dur) {
   return out;
 }
 
-function sfx(buf, kind, at) {
+export function sfx(buf, kind, at) {
   const r = rng(kind.length * 99 + 3), noise = () => r() * 2 - 1; let lp = 0;
   const bell = (f, d, g, o = 0) => add(buf, at + o, d, x => g * Math.exp(-x * 6 / d) * (Math.sin(TAU * f * x) + 0.4 * Math.sin(TAU * f * 2.76 * x)));
   switch (kind) {
@@ -62,21 +62,31 @@ function sfx(buf, kind, at) {
     case 'sparkle': return [0, 4, 7, 12, 16, 19].forEach((n, i) => bell(hz(84 + n), 0.5, 0.08, i * 0.06));
     case 'boing': return add(buf, at, 0.6, x => 0.3 * Math.exp(-x * 5) * Math.sin(TAU * (180 * x + 40 * x * x) + 6 * Math.sin(TAU * 9 * x)));
     case 'splash': return add(buf, at, 0.8, x => { lp += 0.25 * (noise() - lp); return 0.5 * Math.exp(-x * 6) * lp; });
+    case 'chime': return [0, 7, 12, 16, 24].forEach((n, i) => bell(hz(79 + n), 1.2, 0.09, i * 0.09));
+    case 'birds': return [0, 0.22, 0.38, 1.1, 1.25, 1.42, 2.3, 2.46].forEach((o, i) => { const f = 3100 + (i * 613) % 900; add(buf, at + o, 0.11, (x, u) => 0.1 * Math.sin(Math.PI * u) * Math.sin(TAU * (f * x + 5200 * x * x * (i % 2 ? 1 : -0.6)))); });
+    case 'alarm': return [0, 0.09, 0.18, 0.27, 0.36, 0.45, 0.75, 0.84, 0.93, 1.02, 1.11, 1.2].forEach((o, i) => bell(i % 2 ? 2093 : 1760, 0.16, 0.055, o));
+    case 'footsteps': return Array.from({ length: 8 }, (_, i) => add(buf, at + i * 0.215, 0.07, x => 0.3 * Math.exp(-x * 55) * (Math.sin(TAU * (i % 2 ? 210 : 170) * x) + 0.3 * noise())));
+    case 'brushing': return Array.from({ length: 8 }, (_, i) => { let p = 0; add(buf, at + i * 0.25, 0.19, (x, u) => { const n = noise(), y = n - p; p = n; lp += 0.5 * (y - lp); return 0.085 * Math.sin(Math.PI * u) ** 1.5 * lp * (i % 2 ? 1 : 0.8); }); });
+    case 'bubbles': return Array.from({ length: 7 }, (_, i) => { const f = 480 + (i * 397) % 700; add(buf, at + i * 0.27 + r() * 0.1, 0.09, x => 0.16 * Math.exp(-x * 34) * Math.sin(TAU * (f * x + 5200 * x * x))); });
+    case 'water': return add(buf, at, 1.7, (x, u) => { lp += 0.35 * (noise() - lp); return 0.12 * Math.min(1, u * 8, (1 - u) * 5) * lp * (0.75 + 0.25 * Math.sin(TAU * 13 * x + 3 * Math.sin(x * 21))); });
+    case 'giggle': return Array.from({ length: 5 }, (_, i) => add(buf, at + i * 0.13, 0.1, (x, u) => { const f = 560 - i * 26, q = TAU * (f * x - 420 * x * x); return 0.13 * Math.sin(Math.PI * u) * (Math.sin(q) + 0.5 * Math.sin(2 * q) + 0.25 * Math.sin(3 * q)); }));
+    case 'squeak': return [0, 0.16].forEach(o => add(buf, at + o, 0.11, (x, u) => 0.1 * Math.sin(Math.PI * u) * Math.sin(TAU * (1150 * x + 3600 * x * x))));
+    case 'yawn': return add(buf, at, 0.9, (x, u) => { const q = TAU * (430 * x - 110 * x * x + 20 * Math.sin(x * 5)); return 0.09 * Math.sin(Math.PI * u) ** 1.4 * (Math.sin(q) + 0.35 * Math.sin(2 * q) + 0.12 * Math.sin(3 * q)); });
     case 'thud': return add(buf, at, 0.3, x => 0.6 * Math.exp(-x * 16) * Math.sin(TAU * 70 * x));
   }
 }
 
 /** voice clips: [{start, samples}] at SR. Returns nothing; writes a 16-bit mono WAV. */
-export function mix({ file, duration, mood, clips, cues, musicGain }) {
+export function mix({ file, duration, mood, clips, cues, musicGain, bed: own }) {
   const N = Math.ceil(duration * SR), voice = new Float32Array(N), fx = new Float32Array(N);
   for (const c of clips) { const s = Math.floor(c.start * SR); for (let i = 0; i < c.samples.length && s + i < N; i++) voice[s + i] += c.samples[i]; }
   for (const c of cues) if (c.kind !== 'none') sfx(fx, c.kind, c.at);
-  const bed = musicGain > 0 ? music(mood, duration) : new Float32Array(N);
+  const bed = own ?? (musicGain > 0 ? music(mood, duration) : new Float32Array(N));
   const pcm = Buffer.alloc(44 + N * 2); let env = 0;
   for (let i = 0; i < N; i++) {
     const v = Math.abs(voice[i]); env = v > env ? env + (v - env) * 0.002 : env * 0.99996; // duck music under speech
-    const duck = 1 - 0.65 * Math.min(1, env * 12), t = i / SR;
-    const fade = Math.min(1, t * 4, (duration - t) * 1.5);
+    const duck = own ? 1 - 0.2 * Math.min(1, env * 12) : 1 - 0.65 * Math.min(1, env * 12), t = i / SR;
+    const fade = own ? Math.min(1, (duration - t) * 5) : Math.min(1, t * 4, (duration - t) * 1.5);
     const y = Math.tanh(voice[i] * 1.3 + fx[i] * 0.6 + bed[i] * musicGain * duck * fade);
     pcm.writeInt16LE(Math.round(y * 32000), 44 + i * 2);
   }

@@ -1,5 +1,6 @@
 import { THREE, TAU, m, group, at, mat, glow, metal, ball, dome, box, cyl, cone, rng, shade, lerp } from './kit.js';
 import { buildProp } from './props.js';
+import { ROOMS } from './rooms.js';
 
 const TIME = {
   day: { sun: '#fff1d8', si: 3.0, sky: '#cfe8ff', gnd: '#b7c4a0', hi: 1.15, dark: 0 },
@@ -31,6 +32,8 @@ const W = {
   room: { indoor: ['#ffdcb8', '#e9a98a'], ground: '#c68a5d', far: [[shelf, 4, 1, 1]], wall: 3.6, rug: true },
   volcano: { sky: ['#2b0a1f', '#ff5b2e'], ground: '#4a3a44', near: [['rock', 18, 0.3, 0.9, ['#352a33']]], far: [['rock', 10, 2, 4, ['#3a2c36']]], lava: true, fog: [9, 34] },
   studio: { indoor: null, ground: null },
+  bathroom: { indoor: ['#fbe3ee', '#e8d6f5'], ground: '#d9cdf6', furnished: true },
+  bedroom: { indoor: ['#dcecff', '#bcd6fb'], ground: '#eac596', furnished: true },
   dream: { sky: ['#8db4fa', '#d6c9f7'], ground: '#c9bdf2', soft: true, fog: [7, 22] },
 };
 
@@ -47,7 +50,7 @@ export function buildWorld(name, time, seed, speed) {
   const sky = m(new THREE.SphereGeometry(70, 32, 24), new THREE.MeshBasicMaterial({ map: gradient(hex(top), hex(bottom)), side: THREE.BackSide, fog: false, toneMapped: false })); sky.castShadow = sky.receiveShadow = false; root.add(sky);
   const fogC = new THREE.Color(bottom), fog = d.none ? null : new THREE.Fog(fogC, ...(d.fog ?? [12, 42]));
 
-  if (!d.none) {
+  if (!d.none && !d.furnished) {
     const G = m(new THREE.CircleGeometry(68, 48), mat(name === 'studio' ? shade(studio, 0.25) : d.ground, { roughness: 0.95 }), [0, 0, 0], [-Math.PI / 2, 0, 0]); G.castShadow = false; root.add(G);
   }
   const mk = (f, c) => typeof f === 'string' ? buildProp(f, c ?? 'default') : f(r, c);
@@ -62,7 +65,8 @@ export function buildWorld(name, time, seed, speed) {
   if (d.hills) for (let i = 0; i < 6; i++) { const h = m(dome(5), d.hills, [(i + r()) / 6 * TILE - TILE / 2, -0.4, -17 - r() * 4], [0, 0, 0], [1.3, 0.45 + r() * 0.35, 1]); h.castShadow = false; tile.add(h); }
   if (d.road) { const road = m(new THREE.PlaneGeometry(TILE, 2.6), mat('#4a4e5c', { roughness: 0.95 }), [0, 0.01, 0], [-Math.PI / 2, 0, 0]); road.castShadow = false; tile.add(road); for (let i = 0; i < 13; i++) { const s = m(new THREE.PlaneGeometry(1, 0.1), '#ffe27a', [i * 2 - 12.5, 0.02, 1.0], [-Math.PI / 2, 0, 0]); s.castShadow = false; tile.add(s); } }
   if (d.lava) { const L = glow('#ff5a1f', 1.8); for (let i = 0; i < 7; i++) tile.add(m(cyl(0.5 + r(), 0.6 + r(), 0.03, 20), L, [(i + r()) / 7 * TILE - TILE / 2, 0.01, -3 - r() * 4], [0, 0, 0], [1.6, 1, 0.7])); for (const x of [-6, 7]) root.add(m(cyl(0.9, 5, 6, 9), mat('#3a2730', { flatShading: true }), [x, 3, -22]), m(cyl(0.95, 0.85, 0.3, 9), glow('#ff7a2e', 2), [x, 6, -22])); ticks.push(t => { L.emissiveIntensity = 1.7 + Math.sin(t * 2) * 0.4; }); }
-  if (d.indoor) { const w = m(new THREE.PlaneGeometry(TILE, 14), mat(d.indoor[0], { roughness: 1 }), [0, 7, -3.5]); w.castShadow = false; tile.add(w, m(box(TILE, 0.28, 0.08, 0.02), '#fff', [0, 0.14, -3.44])); }
+  if (d.furnished) ROOMS[name](root, ticks);
+  else if (d.indoor) { const w = m(new THREE.PlaneGeometry(TILE, 14), mat(d.indoor[0], { roughness: 1 }), [0, 7, -3.5]); w.castShadow = false; tile.add(w, m(box(TILE, 0.28, 0.08, 0.02), '#fff', [0, 0.14, -3.44])); }
   if (d.rug) { const g = m(cyl(1.7, 1.7, 0.03, 48), '#e4576e', [0, 0.015, 0]), g2 = m(cyl(1.35, 1.35, 0.035, 48), '#ffd9a0', [0, 0.018, 0]); root.add(g, g2); }
   root.add(tile);
   if (speed) { const twin = tile.clone(); root.add(twin); ticks.push(t => { const x = (speed * t) % TILE; tile.position.x = -x; twin.position.x = TILE - x; }); }
@@ -78,5 +82,5 @@ export function buildWorld(name, time, seed, speed) {
   const sun = new THREE.DirectionalLight(name === 'volcano' ? '#ffb38a' : L.sun, L.si); sun.position.set(3.2, 7, 5.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 7, bottom: -5, near: 0.5, far: 26 });
   const rim = new THREE.DirectionalLight({ sunset: '#ff7b54', night: '#6f8cff', day: '#ffffff' }[time], d.soft ? 3.2 : 2.2); rim.position.set(-4, 4, -6);
   root.add(sun, sun.target, rim, new THREE.HemisphereLight(name === 'ocean' ? '#a8ecff' : L.sky, L.gnd, L.hi));
-  return { root, fog, floating: !!d.none, update: t => ticks.forEach(f => f(t)) };
+  return { root, fog, sun, rim, floating: !!d.none, update: t => ticks.forEach(f => f(t)) };
 }

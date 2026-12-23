@@ -31,7 +31,7 @@ export class Stage {
     });
     const tall = Math.max(0, ...this.actors.map(x => (2.35 + ({ none: 0, top_hat: 0.5, crown: 0.4, cap: 0.15 }[job.cast.find(c => c.id === x.a.id).accessory] ?? 0)) * x.size));
     this.props = sc.props.map((p, i) => { const o = buildProp(p.kind, p.color), pivot = group(o); pivot.scale.setScalar(p.scale); this.scene.add(pivot); return { p, o, pivot, at: SLOT[p.position].map((v, k) => k === 1 && v ? Math.max(v, SLOT[p.position][0] ? tall * 0.84 : tall + 0.2) : v), i, base: p.scale }; });
-    this.fx = buildEffect(sc.effect, index + 5); if (this.fx) this.scene.add(this.fx.root);
+    this.fx = buildEffect(sc.effect, index + 5, sc.fx); if (this.fx) this.scene.add(this.fx.root);
     this.#frame();
   }
 
@@ -48,7 +48,34 @@ export class Stage {
     if (sc.shot === 'close_up' && hero) { const y = 1.55 * hero.size + lift(hero) * 0.6; this.target.set(hero.p[0], y - 0.1, hero.p[2]); this.dist = 3.1 * Math.max(0.85, hero.size); this.height = y + 0.15; this.close = true; }
   }
 
+  // ---- hand-directed scenes: timed keys for actors and props, explicit camera shots ----
+  #at(keys, t, field, start, move) { // value of a moving field: each key glides from the one before it
+    let v = start; for (const k of keys) { if (t < k.at) break; if (k[field] === undefined) continue; const e = ease((t - k.at) / Math.max(0.001, k.move ?? move)); v = Array.isArray(v) ? v.map((x, i) => lerp(x, k[field][i], e)) : lerp(v, k[field], e); } return v;
+  }
+  #direct(t, env) {
+    const S = Math.sin;
+    for (const { a, ch, p, size } of this.actors) {
+      const K = a.keys ?? [{ at: 0 }], i = Math.max(0, K.findLastIndex(k => t >= k.at)), state = n => { const q = { action: a.action, emotion: a.emotion, holding: false }; for (const k of K.slice(0, n + 1)) for (const f of ['action', 'emotion', 'holding']) if (k[f] !== undefined) q[f] = k[f]; return q; };
+      const now = state(i), was = i ? state(i - 1) : null, first = K[0], pos = this.#at(K, t, 'pos', first.pos ?? p, 0.4), r = ch.root, base = r.userData.s ??= r.scale.x, hop = K.reduce((h, k) => { const u = (t - k.at) / (k.move ?? 0.4); return k.hop && u > 0 && u < 1 ? S(u * Math.PI) * k.hop : h; }, 0);
+      r.position.set(pos[0], pos[1] + hop, pos[2]); r.rotation.y = this.#at(K, t, 'yaw', first.yaw ?? 0, 0.4); r.scale.setScalar(base);
+      ch.update(t, { ...now, was, mix: was ? clamp((t - K[i].at) / (K[i].blend ?? 0.32)) : 1, still: true, talk: this.sc.speaker === a.id ? env : 0, look: this.#at(K, t, 'look', first.look ?? [0, 0], 0.35), foam: this.#at(K, t, 'foam', first.foam ?? 0, 0.8), shine: this.#at(K, t, 'shine', first.shine ?? 0, 0.4) });
+    }
+    for (const { p, o, pivot, i, base, at: slot } of this.props) {
+      const K = p.keys ?? [{ at: 0 }], f = K[0], [x, y, z] = this.#at(K, t, 'pos', f.pos ?? slot, 0.4), s = this.#at(K, t, 'size', f.size ?? 1, 0.3), w = t + i * 1.7, soft = p.animation === 'float' ? S(w * 2) * 0.04 : p.animation === 'bounce' ? Math.abs(S(w * TAU)) * 0.1 : 0;
+      pivot.visible = s > 0.01; pivot.position.set(x, y + soft, z); pivot.rotation.set(this.#at(K, t, 'tilt', f.tilt ?? 0, 0.4), this.#at(K, t, 'yaw', f.yaw ?? 0, 0.4), this.#at(K, t, 'roll', f.roll ?? 0, 0.4) + (p.kind === 'tooth' ? S(w * TAU) * 0.05 : 0)); pivot.scale.setScalar(Math.max(0.001, base * s));
+      const act = K.findLast(k => t >= k.at && k.action)?.action, R = o.getObjectByName('armR'), L = o.getObjectByName('armL'); if (R) { R.rotation.z = act === 'wave' ? 2.4 + S(w * 9) * 0.4 : act === 'cheer' ? 2.5 + S(w * 12) * 0.2 : 0.7; L.rotation.z = act === 'point' ? -1.75 + S(w * 9) * 0.14 : act === 'cheer' ? -2.5 - S(w * 12) * 0.2 : -0.7; }
+      o.traverse(q => { if (q.name === 'drop') { const u = (t * 2.2 + q.userData.a) % 1, d = q.userData.a * TAU * 3; q.position.set(Math.cos(d) * u * 0.16, 0.02 + u * 0.18 - u * u * 0.2, S(d) * u * 0.12); } });
+    }
+    const L = this.sc.shots, n = Math.max(0, L.findLastIndex(q => t >= q.at - 1e-6)), q = L[n], end = L[n + 1]?.at ?? this.dur, e = ease((t - q.at) / (end - q.at) * (q.settle ? 1.25 : 1)), mix = (a, b = a) => a.map((v, i) => lerp(v, b[i], e)), C = this.camera, look = mix(q.look, q.lookTo);
+    let from = mix(q.from, q.to); if (q.orbit) { const g = lerp(q.orbit[0], q.orbit[1], e), d = lerp(q.from[2], (q.to ?? q.from)[2], e); from = [look[0] + S(g) * d, from[1], look[2] + Math.cos(g) * d]; }
+    C.position.set(from[0] + S(t * 1.1) * 0.012, from[1] + S(t * 1.4) * 0.01, from[2]); C.lookAt(...look); const fov = q.fov ?? 40; if (C.fov !== fov) { C.fov = fov; C.updateProjectionMatrix(); }
+    this.scene.traverse(o => { if (o.name === 'front') o.visible = q.look[2] + (q.orbit ? q.from[2] : q.from[2] - q.look[2]) < 2.2; else if (o.name === 'behind') o.visible = q.from[2] > -3.2; else if (o.name === 'side') o.visible = q.from[0] < 2.6; }); this.scene.environmentRotation.y = q.orbit ? 0 : Math.atan2(q.from[0] - q.look[0], q.from[2] - q.look[2]);
+    // key light sits over the camera's right shoulder for each shot, as on a film set
+    const dx = (q.orbit ? S(q.orbit[0] * 0.4) : q.from[0] - q.look[0]), dz = q.orbit ? Math.cos(q.orbit[0] * 0.4) : q.from[2] - q.look[2], g = Math.atan2(dx, dz) + 0.55, { sun, rim } = this.world; sun.position.set(S(g) * 6.5, 7, Math.cos(g) * 6.5); sun.target.position.set(q.look[0], 0.5, q.look[2]); rim.position.set(-S(g) * 6 - 2, 5, -Math.cos(g) * 6);
+  }
+
   update(t, env, live) {
+    if (this.sc.shots) { this.world.update(t); this.fx?.update(t); return this.#direct(t, env); }
     const u = clamp(t / this.dur), S = Math.sin;
     this.world.update(t); this.fx?.update(t);
     for (const { a, ch, p, yaw, delay } of this.actors) {
@@ -89,5 +116,5 @@ export class Stage {
     // raise the subject so the captions and the Shorts buttons do not cover it
     C.setViewOffset(1080, 1920, 0, this.close ? 190 : 130, 1080, 1920);
   }
-  dispose() { this.scene.traverse(o => { o.geometry?.dispose(); if (o.isMesh || o.isPoints) for (const q of [o.material].flat()) { q.map?.dispose(); q.dispose(); } o.shadow?.map?.dispose(); }); }
+  dispose() { this.scene.traverse(o => { if (o.type === 'Reflector' || o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); if (o.isMesh || o.isPoints) for (const q of [o.material].flat()) { q.map?.dispose(); q.dispose(); } o.shadow?.map?.dispose(); }); }
 }

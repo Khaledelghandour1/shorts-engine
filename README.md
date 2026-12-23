@@ -42,6 +42,14 @@ Type it in the studio's plot box, or save it as a text file. See `examples/plot.
 
 "Use my words" matches English keywords to characters, places, objects and actions. Check the result in the editor and change anything you like. "Let Claude direct it" understands the story and stages it itself.
 
+## Songs and hand-directed scenes
+
+`examples/brush.json` is a full 60 second nursery rhyme. It adds these optional parts to a script:
+
+- `song`: tempo, key and singing voice. Each scene then has `seconds` and `sing` lines written as `word/note:beats`, for example `Good/60:1 morning/64:.5,64:.5` (60 is middle C).
+- `shots`: camera moves given as `from`, `to` and `look` points. `keys`: timed acting and movement for actors and props.
+- `captions: false` turns captions off, and `cues` places sound effects.
+
 ## Make a video from the command line
 
 ```bash

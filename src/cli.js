@@ -35,6 +35,20 @@ const { values: o, positionals } = parseArgs({ allowPositionals: true, options: 
 const num = (k, a, b) => { const v = Number(o[k]); if (!(v >= a && v <= b)) throw new Error(`--${k} must be between ${a} and ${b}`); return v; };
 const slug = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 50) || 'short';
 
+/** Songs: scene lengths are fixed in seconds, and every line starts on a beat counted from the start of its scene. */
+async function singScript({ script, dir, fps, envelope, sayWord }) {
+  const { vocal, band, reverb } = await import('./sing.js'), song = { ...script.song, voice: script.song.voice ?? script.narrator_voice, lines: [] }, B = 60 / song.bpm, scenes = [], cues = []; let at = 0;
+  for (const [i, sc] of script.scenes.entries()) {
+    if (!(sc.seconds > 0)) throw new Error(`Scene ${i + 1}: a song needs "seconds" for every scene`);
+    for (const l of sc.sing ?? []) song.lines.push({ ...l, beat: at / B + l.beat, scene: i }); for (const c of sc.cues ?? []) cues.push({ kind: c.sfx, at: at + c.at }); scenes.push({ ...sc, start: at, duration: sc.seconds, voiceAt: 0, words: [] }); at += sc.seconds;
+  }
+  const words = path.join(dir, 'words'); fs.mkdirSync(words, { recursive: true }); // spoken words are kept, so changing the tune is quick
+  const { samples, words: sung } = vocal(song, at, (w, v) => { const f = path.join(words, `${song.voice}-${w.replace(/[^\p{L}]/gu, '_')}-${v}.f32`); if (!fs.existsSync(f)) fs.writeFileSync(f, Buffer.from(sayWord(root, w, song.voice, v).slice().buffer)); return new Float32Array(new Uint8Array(fs.readFileSync(f)).buffer); });
+  const env = envelope(samples, fps), end = l => l.beat * B + sung.filter(w => w.line === l).reduce((t, w) => t + w.e - w.s, 0);
+  for (const sc of scenes) { const mine = song.lines.filter(l => l.who === sc.speaker).map(l => [l.beat * B - 0.1, end(l) + 0.12]); sc.envelope = Array.from({ length: Math.round(sc.duration * fps) }, (_, f) => { const t = sc.start + f / fps; return mine.some(([a, b]) => t >= a && t <= b) ? env[Math.round(t * fps)] ?? 0 : 0; }); sc.words = sung.filter(w => w.s >= sc.start && w.s < sc.start + sc.duration).map(({ w, s, e }) => ({ w, s: s - sc.start, e: e - sc.start })); }
+  return { scenes, cues, duration: at, clips: [{ start: 0, samples: reverb(samples).map(v => v * 1.15) }], bed: band(song, at).map(v => v * 0.85) };
+}
+
 async function main() {
   const topic = positionals.join(' ').trim();
   if (o.preview) { const dir = path.resolve(topic); if (!fs.existsSync(path.join(dir, 'timeline.json'))) throw new Error('Nothing to preview there. Give the output folder of a video you already made.'); const s = await serve(root, dir, null, 4173); return console.log(`Open ${s.url}?w=720 and click the video to play. Ctrl+C to stop.`); }
@@ -52,16 +66,18 @@ async function main() {
   if (o['script-only']) return console.log(`Script: ${path.join(dir, 'script.json')}\nEdit it, then run: npm run make -- --script "${path.join(dir, 'script.json')}"`);
 
   console.log('Recording voices...');
-  const { speak, envelope } = await import('./voice.js');
-  const clips = [], cues = []; let at = 0;
-  const job = { fps, captionColor: '#ffe14d', cast: script.cast, scenes: [] };
-  for (const [i, sc] of script.scenes.entries()) {
+  const { speak, envelope, sayWord } = await import('./voice.js');
+  const clips = [], cues = []; let at = 0, bed;
+  const job = { fps, captionColor: '#ffe14d', cast: script.cast, captions: script.captions, scenes: [] };
+  if (script.song) {
+    const r = await singScript({ script, dir, fps, envelope, sayWord }); clips.push(...r.clips); cues.push(...r.cues); bed = musicGain > 0 ? r.bed.map(v => v * musicGain) : r.bed.fill(0); job.scenes = r.scenes; at = r.duration;
+  } else for (const [i, sc] of script.scenes.entries()) {
     const voice = sc.speaker === 'narrator' ? script.narrator_voice : script.cast.find(c => c.id === sc.speaker).voice, v = speak(root, sc.narration, voice, speed), last = i === script.scenes.length - 1;
     const voiceAt = i ? 0.12 : 0.05, duration = Math.ceil((voiceAt + Math.max(v.duration, 1.2) + (last ? 0.5 : 0.1)) * fps) / fps;
     clips.push({ start: at + voiceAt, samples: v.samples }); cues.push({ kind: sc.sfx, at: at + 0.1 }); if (i && sc.transition !== 'cut') cues.push({ kind: 'whoosh', at: at - 0.15 });
     job.scenes.push({ ...sc, start: at, duration, voiceAt, words: v.words.map(w => ({ w: w.w, s: w.s + voiceAt, e: w.e + voiceAt })), envelope: envelope(v.samples, fps) }); at += duration;
   }
-  job.duration = at; mix({ file: path.join(dir, 'audio.wav'), duration: at, mood: script.mood, clips, cues, musicGain });
+  job.duration = at; mix({ file: path.join(dir, 'audio.wav'), duration: at, mood: script.mood, clips, cues, musicGain, bed });
   fs.writeFileSync(path.join(dir, 'timeline.json'), JSON.stringify(job));
   fs.writeFileSync(path.join(dir, 'youtube.txt'), `${script.title}\n\n${script.description}\n\n${script.hashtags.map(h => '#' + h.replace(/^#+/, '')).join(' ')}\n`);
 
