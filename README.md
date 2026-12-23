@@ -67,3 +67,7 @@ Put a rigged `.glb` in `assets/models/` and add `"model": "file.glb"` to a cast 
 | `web/stage.js`, `web/overlay.js` | Staging, camera, captions |
 
 Voices are English only. The voice model is Kokoro (Apache-2.0); music and effects are synthesised by the engine, not sampled.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Dependencies and the voice model keep their own licences.

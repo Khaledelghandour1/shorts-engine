@@ -9,7 +9,7 @@
     "preview": "node src/cli.js --preview",
     "test": "node --test"
   },
-  "license": "ISC",
+  "license": "MIT",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
     "@fontsource/montserrat": "^5.3.1",
