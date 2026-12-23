@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { normalize } from './schema.js';
+import { plotToScript } from './plot.js';
 import { mix, SR } from './audio.js';
 import { render, serve, launch, openPage, defaultWorkers } from './render.js';
 
@@ -13,6 +14,8 @@ Usage
   npm run studio                                            do everything in a web page
   npm run make -- "why cats always land on their feet"      write, voice, animate and export
   npm run make -- --script examples/octopus.json            render a script you wrote or edited
+  npm run make -- --plot story.txt                          Claude directs your written plot
+  npm run make -- --plot story.txt --as-written             your exact words, no Claude needed
   npm run make -- "topic" --script-only                     only write the script, so you can edit it
   npm run preview -- output/<name>                          play in the browser without exporting
 
@@ -26,7 +29,7 @@ Options
   --model ID         Claude model           --out DIR                   output folder`;
 
 const { values: o, positionals } = parseArgs({ allowPositionals: true, options: {
-  script: { type: 'string' }, seconds: { type: 'string', default: '35' }, style: { type: 'string' }, width: { type: 'string', default: '1080' }, fps: { type: 'string', default: '30' },
+  script: { type: 'string' }, plot: { type: 'string' }, 'as-written': { type: 'boolean' }, seconds: { type: 'string', default: '35' }, style: { type: 'string' }, width: { type: 'string', default: '1080' }, fps: { type: 'string', default: '30' },
   bloom: { type: 'boolean' }, fur: { type: 'string', default: '18' }, music: { type: 'string', default: '1' }, speed: { type: 'string', default: '1.12' }, workers: { type: 'string' }, stills: { type: 'boolean' }, preview: { type: 'boolean' },
   'script-only': { type: 'boolean' }, 'prepare-only': { type: 'boolean' }, model: { type: 'string', default: process.env.CLAUDE_MODEL || 'claude-opus-5-6' }, out: { type: 'string' }, help: { type: 'boolean' } } });
 const num = (k, a, b) => { const v = Number(o[k]); if (!(v >= a && v <= b)) throw new Error(`--${k} must be between ${a} and ${b}`); return v; };
@@ -35,13 +38,14 @@ const slug = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-
 async function main() {
   const topic = positionals.join(' ').trim();
   if (o.preview) { const dir = path.resolve(topic); if (!fs.existsSync(path.join(dir, 'timeline.json'))) throw new Error('Nothing to preview there. Give the output folder of a video you already made.'); const s = await serve(root, dir, null, 4173); return console.log(`Open ${s.url}?w=720 and click the video to play. Ctrl+C to stop.`); }
-  if (o.help || (!topic && !o.script)) return console.log(HELP);
+  if (o.help || (!topic && !o.script && !o.plot)) return console.log(HELP);
   const fps = num('fps', 12, 60), width = 2 * Math.round(num('width', 180, 2160) / 2), fur = num('fur', 0, 48), speed = num('speed', 0.6, 1.6), musicGain = num('music', 0, 2), seconds = num('seconds', 10, 180);
   const workers = o.workers ? num('workers', 1, 16) : defaultWorkers();
 
   let script;
   if (o.script) script = normalize(JSON.parse(fs.readFileSync(o.script, 'utf8')));
-  else { console.log('Writing the script with Claude...'); const { writeScript } = await import('./director.js'); script = await writeScript({ topic, seconds, style: o.style, model: o.model }); }
+  else if (o.plot && o['as-written']) script = plotToScript(fs.readFileSync(o.plot, 'utf8'));
+  else { console.log('Writing the script with Claude...'); const { writeScript } = await import('./director.js'); script = await writeScript({ topic, plot: o.plot && fs.readFileSync(o.plot, 'utf8').trim(), seconds, style: o.style, model: o.model }); }
   const dir = path.resolve(o.out ?? path.join(root, 'output', slug(script.title))); fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'script.json'), JSON.stringify(script, null, 2));
   console.log(`"${script.title}" - ${script.scenes.length} scenes`);

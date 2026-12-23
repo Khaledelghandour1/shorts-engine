@@ -22,7 +22,7 @@ Directing
 
 Metadata: title under 70 characters, description of one or two sentences, 3 to 5 hashtags including #shorts.`;
 
-export async function writeScript({ topic, seconds, style, model }) {
+export async function writeScript({ topic, plot, seconds, style, model }) {
   const client = new Anthropic();
   const words = Math.round(seconds * 2.6); // Kokoro at the engine's speaking rate
   const stream = client.beta.messages.stream({
@@ -32,7 +32,7 @@ export async function writeScript({ topic, seconds, style, model }) {
     betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
     messages: [{
       role: 'user',
-      content: `Topic: ${topic}\nTarget length: ${seconds} seconds, about ${words} words of narration in total, ${Math.max(3, Math.round(seconds / 5))} scenes or so.${style ? `\nStyle: ${style}` : ''}`,
+      content: `${plot ? `Turn this plot into the video. Keep its characters, events, order and ending, and keep any dialogue it quotes word for word. It is the user's own story, so it need not be factual, and the opening should still hook the viewer.\n<plot>\n${plot}\n</plot>` : `Topic: ${topic}`}\nTarget length: ${seconds} seconds, about ${words} words of narration in total, ${Math.max(3, Math.round(seconds / 5))} scenes or so.${style ? `\nStyle: ${style}` : ''}`,
     }],
   });
   const res = await stream.finalMessage();

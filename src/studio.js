@@ -5,6 +5,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as S from './schema.js';
+import { plotToScript } from './plot.js';
 import { serve } from './render.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.join(root, 'output'), port = Number(process.env.PORT) || 4180;
@@ -41,7 +42,8 @@ const api = {
   'GET options': () => ({ ...Object.fromEntries(['KINDS', 'ACCESSORIES', 'OUTFITS', 'PATTERNS', 'ENVIRONMENTS', 'TIMES', 'ACTIONS', 'EMOTIONS', 'POSITIONS', 'ENTRANCES', 'PROPS', 'PROP_POSITIONS', 'PROP_ANIMATIONS', 'CAMERA_MOVES', 'SHOTS', 'EFFECTS', 'SFX', 'TRANSITIONS', 'MOODS'].map(k => [k, S[k]])), VOICES: Object.keys(S.VOICES), models: models(), examples: fs.readdirSync(path.join(root, 'examples')).filter(f => f.endsWith('.json')).map(f => { const s = json(path.join(root, 'examples', f)); return { title: s.title, script: { ...s, cast: s.cast.map(c => ({ outfit: 'none', pattern: 'plain', ...c })) } }; }) }),
   'GET videos': videos,
   'GET status': () => job ? { ...job, child: undefined } : { state: 'idle' },
-  'POST write': b => { const topic = String(b.topic ?? '').trim(); if (!topic) throw new Error('Type a topic first'); const id = freshId(topic); run('write', id, ['--script-only', '--seconds', num(b.seconds, 35, 10, 180), ...(b.style ? [`--style=${String(b.style)}`] : []), `--out=${path.join(out, id)}`, '--', topic]); return { id }; },
+  'POST write': b => { const plot = String(b.plot ?? '').trim(); if (!plot) throw new Error('Write a plot or a topic first'); const id = freshId(plot.split(/\s+/).slice(0, 8).join(' ')), dir = path.join(out, id), file = path.join(dir, 'plot.txt'); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, plot); run('write', id, ['--script-only', '--seconds', num(b.seconds, 35, 10, 180), ...(b.style ? [`--style=${String(b.style)}`] : []), `--out=${dir}`, ...(plot.split(/\s+/).length > 15 ? ['--plot', file] : ['--', plot.replace(/\s+/g, ' ')])]); return { id }; },
+  'POST plot': b => ({ script: plotToScript(b.plot ?? '') }),
   'POST prepare': b => { const { id, dir } = save(b.script, b.id); run('prepare', id, ['--script', path.join(dir, 'script.json'), '--prepare-only', '--speed', num(b.speed, 1.12, 0.6, 1.6), '--music', num(b.music, 1, 0, 2), `--out=${dir}`]); return { id }; },
   'POST export': b => { const { id, dir } = save(b.script, b.id); run('export', id, ['--script', path.join(dir, 'script.json'), '--width', num(b.width, 1080, 360, 2160), '--fur', num(b.fur, 18, 0, 48), '--speed', num(b.speed, 1.12, 0.6, 1.6), '--music', num(b.music, 1, 0, 2), ...(b.bloom ? ['--bloom'] : []), `--out=${dir}`]); return { id }; },
   'POST cancel': () => { if (job?.state === 'running') { job.state = 'cancelled'; job.message = 'Cancelled'; job.child.kill(); } return {}; },

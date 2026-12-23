@@ -23,9 +23,10 @@ button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background
 </style></head><body><main>
 <header><h1>Shorts Studio</h1><div class="tools"><select id="example" aria-label="Load an example" style="width:auto;max-width:min(100%,calc(100vw - 24px));margin:0"><option value="">Load an example</option></select><button id="download">Save script file</button><button id="open">Open script file</button><input id="file" type="file" accept=".json" hidden></div></header>
 <div>
-<section><h2>Topic</h2>
-<div class="row" style="margin-top:10px"><label style="flex:4 1 260px">What is the video about?<input id="topic" placeholder="Why do cats purr?"></label><label>Style (optional)<input id="style" placeholder="funny, for kids"></label><label style="flex:0 1 110px">Seconds<input id="seconds" type="number" min="10" max="180" value="30"></label><button class="main" id="write">Write script</button></div>
-<p class="note">Claude writes the script, which needs a Claude sign-in or API key. Examples and your own scripts work without one.</p></section>
+<section><h2>Your plot</h2>
+<label style="margin-top:10px">Write your story, or just a topic<textarea id="topic" style="min-height:150px" placeholder="Title: The lost star&#10;Scene: forest at night&#10;A little bear named Barnaby finds a star in the grass.&#10;Barnaby: Don't be sad! I will take you home.&#10;They climb the highest mountain, and the star flies back into the sky."></textarea></label>
+<div class="row" style="margin-top:10px"><button class="main" id="asis">Use my words</button><button id="write">Let Claude direct it</button><label>Style (optional)<input id="style" placeholder="funny, for kids"></label><label style="flex:0 1 90px">Seconds<input id="seconds" type="number" min="10" max="180" value="30"></label></div>
+<p class="note"><b>Use my words</b> speaks your text exactly and picks the scenes for you, free and offline. <b>Let Claude direct it</b> writes a richer script from your plot or topic, using the style and seconds. It needs a Claude sign-in or API key. Start a line with a name and a colon to make that character speak.</p></section>
 <div id="editor"></div></div>
 <aside class="side"><div><div class="phone" id="phone"><p>Load an example or write a script, then press Preview.</p></div>
 <button class="main" id="preview" style="width:100%">Preview</button><p class="note" id="stale" hidden>You changed the script. Press Preview to see it.</p>
@@ -43,7 +44,7 @@ let O, script = null, id = null, busy = false, previewed = false;
 
 const changed = () => { localStorage.setItem('studio', JSON.stringify({ script, id })); if (previewed) $('stale').hidden = false; };
 function load(s, vid = null) { script = structuredClone(s); id = vid; previewed = false; $('stale').hidden = $('result').hidden = true; $('phone').replaceChildren(h('p', {}, 'Press Preview to see this script.')); fail(); changed(); draw(); buttons(); }
-const buttons = () => { for (const b of ['preview', 'export', 'download']) $(b).disabled = !script || (busy && b !== 'download'); $('write').disabled = busy; };
+const buttons = () => { for (const b of ['preview', 'export', 'download']) $(b).disabled = !script || (busy && b !== 'download'); $('write').disabled = $('asis').disabled = busy; };
 
 // form controls bound to one property
 const text = (o, k, label, area) => h('label', {}, label, h(area ? 'textarea' : 'input', { value: o[k], oninput: e => { o[k] = e.target.value; changed(); } }));
@@ -55,7 +56,7 @@ const edit = f => () => { f(); changed(); draw(); };
 const free = (list, used) => list.find(p => !used.includes(p)) ?? list[0];
 
 function draw() {
-  const root = $('editor'); if (!script) return root.replaceChildren(h('section', {}, h('h2', {}, 'No script yet'), h('p', { className: 'note' }, 'Type a topic above, or start from an example or a blank script.'), h('div', { className: 'tools', style: 'margin-top:10px' }, O.examples.map(x => btn(x.title, () => load(x.script))), btn('Blank script', () => load(blank())))));
+  const root = $('editor'); if (!script) return root.replaceChildren(h('section', {}, h('h2', {}, 'No script yet'), h('p', { className: 'note' }, 'Write your plot above, or start from an example or a blank script.'), h('div', { className: 'tools', style: 'margin-top:10px' }, O.examples.map(x => btn(x.title, () => load(x.script))), btn('Blank script', () => load(blank())))));
   const s = script, who = () => [['narrator', 'Narrator'], ...s.cast.map(c => [c.id, c.id])], names = s.cast.map(c => [c.id, c.id]);
   const cast = s.cast.map((c, i) => h('div', { className: 'item' }, h('div', { className: 'head' }, h('strong', {}, c.id), h('div', { className: 'tools' }, btn('Remove', edit(() => { s.cast.splice(i, 1); for (const x of s.scenes) { x.actors = x.actors.filter(a => a.id !== c.id); if (x.speaker === c.id) x.speaker = 'narrator'; } })))),
     h('div', { className: 'grid' }, h('label', {}, 'Name', h('input', { value: c.id, onchange: e => { const n = e.target.value.trim(), old = c.id; if (!n || n === 'narrator' || s.cast.some(x => x !== c && x.id === n)) { e.target.value = old; return fail(new Error('Every character needs its own name.')); } fail(); c.id = n; for (const x of s.scenes) { if (x.speaker === old) x.speaker = n; for (const a of x.actors) if (a.id === old) a.id = n; } changed(); draw(); } })),
@@ -95,8 +96,8 @@ async function playScene(i) {
   const w = $('phone').querySelector('iframe').contentWindow; for (let n = 0; n < 150 && !w.seekScene; n++) await new Promise(r => setTimeout(r, 200)); w.seekScene?.(i); $('phone').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 $('preview').onclick = preview;
-$('write').onclick = async () => { try { const r = await call('write', { topic: $('topic').value, style: $('style').value, seconds: $('seconds').value }), j = await follow(); if (j.state === 'done') load(await (await fetch(`/output/${encodeURIComponent(r.id)}/script.json`)).json(), r.id); } catch (e) { fail(e); } };
-$('topic').onkeydown = e => { if (e.key === 'Enter' && !busy) $('write').click(); };
+$('write').onclick = async () => { try { const r = await call('write', { plot: $('topic').value, style: $('style').value, seconds: $('seconds').value }), j = await follow(); if (j.state === 'done') load(await (await fetch(`/output/${encodeURIComponent(r.id)}/script.json`)).json(), r.id); } catch (e) { fail(e); } };
+$('asis').onclick = async () => { try { const r = await call('plot', { plot: $('topic').value }); if (!script || confirm('Replace the script you are editing?')) load(r.script); } catch (e) { fail(e); } };
 const show = v => { $('phone').replaceChildren(h('video', { controls: true, playsInline: true, src: `/output/${encodeURIComponent(v)}/short.mp4?v=${Date.now()}` })); previewed = false; $('stale').hidden = true; $('dl').href = `/output/${encodeURIComponent(v)}/short.mp4`; $('dl').download = v + '.mp4'; $('result').hidden = false; };
 $('export').onclick = async () => { try { const [width, fur] = $('quality').value.split(','); $('result').hidden = true; id = (await call('export', { ...settings(), width, fur, bloom: $('bloom').checked })).id; $('phone').replaceChildren(h('p', {}, 'Exporting your video.')); const j = await follow(); if (j.state === 'done') show(id); else $('phone').replaceChildren(h('p', {}, 'Export cancelled.')); changed(); } catch (e) { fail(e); } };
 $('cancel').onclick = () => call('cancel', {}).catch(fail);

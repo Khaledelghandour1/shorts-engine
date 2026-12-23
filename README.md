@@ -31,11 +31,24 @@ npm run studio
 
 Opens on http://127.0.0.1:4180. Write or load a script, edit characters and scenes, watch a live preview, then export the MP4. The page needs this command running; opening the HTML file on its own does not work.
 
+## Write your own plot
+
+Type it in the studio's plot box, or save it as a text file. See `examples/plot.txt`.
+
+- `Title: ...` names the video, and `Scene: forest at night` sets the place and time.
+- `Barnaby: Hello!` makes a character speak. Everything else is read by the narrator.
+- Say what a character is once: "a bear named Barnaby". Up to 4 characters.
+- About 75 words make a 30 second video.
+
+"Use my words" matches English keywords to characters, places, objects and actions. Check the result in the editor and change anything you like. "Let Claude direct it" understands the story and stages it itself.
+
 ## Make a video from the command line
 
 ```bash
 npm run make -- --script examples/teddy.json                  # no API key needed
 npm run make -- "why do cats purr" --seconds 30 --style "cosy, for kids"
+npm run make -- --plot examples/plot.txt --as-written         # your plot, no API key needed
+npm run make -- --plot examples/plot.txt                      # your plot, directed by Claude
 npm run make -- "why do cats purr" --script-only              # write, edit, then render with --script
 npm run preview -- output/teddy                               # play in the browser
 ```

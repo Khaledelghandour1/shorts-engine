@@ -6,6 +6,8 @@ import { normalize } from '../src/schema.js';
 import { chunk } from './overlay-chunk.js';
 import { mix, SR } from '../src/audio.js';
 
+import { plotToScript } from '../src/plot.js';
+
 const load = n => JSON.parse(fs.readFileSync(new URL(`../examples/${n}.json`, import.meta.url)));
 
 test('example scripts are valid', () => { for (const n of ['octopus', 'teddy']) assert.ok(normalize(load(n)).scenes.length > 3); });
@@ -14,6 +16,15 @@ test('bad values are repaired and collisions separated', () => {
   const s = load('octopus'); s.cast[0].color = 'orange'; s.scenes[5].actors[1].position = 'left'; s.scenes[2].props[0].position = 'left'; s.scenes[2].props[0].scale = 99;
   const n = normalize(s); assert.match(n.cast[0].color, /^#/); assert.notEqual(n.scenes[5].actors[0].position, n.scenes[5].actors[1].position);
   assert.notEqual(n.scenes[2].props[0].position, 'left'); assert.equal(n.scenes[2].props[0].scale, 2.5);
+});
+test('a written plot becomes scenes with the exact words', () => {
+  const s = plotToScript(fs.readFileSync(new URL('../examples/plot.txt', import.meta.url), 'utf8'));
+  assert.equal(s.title, 'The lost star'); assert.deepEqual(s.cast.map(c => [c.id, c.kind]), [['Barnaby', 'bear'], ['Pip', 'bunny']]);
+  assert.equal(s.scenes[0].narration, 'One night, a little bear named Barnaby found a star in the grass.'); assert.deepEqual([s.scenes[0].environment, s.scenes[0].time], ['forest', 'night']);
+  assert.ok(s.scenes.some(x => x.speaker === 'Pip')); assert.ok(s.scenes[0].props.some(p => p.kind === 'star'));
+  const n = plotToScript('Scene 1: A cat sat by the sea.\nScene 2\nThe cat was happy.\nScene 3 - city at night\nThe cat went home.').scenes;
+  assert.deepEqual(n.map(x => x.narration), ['A cat sat by the sea.', 'The cat was happy.', 'The cat went home.']); assert.deepEqual([n[0].environment, n[2].environment, n[2].time], ['ocean', 'city', 'night']);
+  assert.throws(() => plotToScript('  '), /plot/); assert.equal(plotToScript('It was quiet.').cast[0].kind, 'bear');
 });
 test('captions keep every word in order', () => { const w = 'Wait, three? Why would anyone need three hearts?'.split(' ').map(w => ({ w })); assert.deepEqual(chunk(w).flat(), w); });
 test('audio has the right length and does not clip', () => {
