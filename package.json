@@ -1,0 +1,27 @@
+{
+  "name": "shorts-engine",
+  "version": "1.0.0",
+  "description": "Topic in, 3D animated YouTube Short out",
+  "scripts": {
+    "studio": "node src/studio.js",
+    "setup": "node src/setup.js",
+    "make": "node src/cli.js",
+    "preview": "node src/cli.js --preview",
+    "test": "node --test"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource/montserrat": "^5.3.1",
+    "ffmpeg-static": "^5.3.0",
+    "playwright-core": "^1.66.1",
+    "sherpa-onnx-node": "1.13.8",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

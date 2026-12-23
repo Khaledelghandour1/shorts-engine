@@ -1,0 +1,18 @@
+{
+  "title": "Octopuses Have THREE Hearts (and Blue Blood)",
+  "description": "Three hearts, blue blood and a very good reason not to swim. Meet the strangest heartbeat in the ocean.",
+  "hashtags": ["shorts", "octopus", "ocean", "animalfacts", "3danimation"],
+  "mood": "upbeat", "narrator_voice": "male_friendly",
+  "cast": [
+    { "id": "rusty", "kind": "fox", "color": "#ff8a3d", "accent": "#2ec4b6", "accessory": "scarf", "voice": "female_young", "size": 1 },
+    { "id": "bolt", "kind": "robot", "color": "#7cc6fe", "accent": "#ff4d6d", "accessory": "none", "voice": "male_british", "size": 1 }
+  ],
+  "scenes": [
+    { "narration": "This animal has three hearts. And one of them stops when it swims!", "speaker": "narrator", "environment": "ocean", "time": "day", "shot": "medium", "camera": "push_in", "actors": [], "props": [ { "kind": "heart", "position": "center", "animation": "pulse", "scale": 1.6, "color": "default" }, { "kind": "heart", "position": "above_left", "animation": "pulse", "scale": 1, "color": "#4d7cff" }, { "kind": "heart", "position": "above_right", "animation": "pulse", "scale": 1, "color": "#4d7cff" } ], "headline": "3 hearts?!", "effect": "bubbles", "sfx": "boom", "transition": "cut" },
+    { "narration": "Wait, three? Why would anyone need three hearts?", "speaker": "rusty", "environment": "meadow", "time": "day", "shot": "close_up", "camera": "handheld", "actors": [ { "id": "rusty", "position": "center", "action": "talk", "emotion": "surprised", "entrance": "pop" } ], "props": [], "headline": "", "effect": "none", "sfx": "pop", "transition": "flash" },
+    { "narration": "It is an octopus. Two hearts feed the gills. One feeds the body.", "speaker": "bolt", "environment": "lab", "time": "day", "shot": "medium", "camera": "orbit_right", "actors": [ { "id": "bolt", "position": "left", "action": "point", "emotion": "happy", "entrance": "slide_left" } ], "props": [ { "kind": "heart", "position": "right", "animation": "pulse", "scale": 1.3, "color": "default" } ], "headline": "2 + 1", "effect": "none", "sfx": "ding", "transition": "zoom" },
+    { "narration": "Its blood is blue, because it carries oxygen with copper instead of iron.", "speaker": "narrator", "environment": "studio", "time": "day", "shot": "medium", "camera": "pull_out", "actors": [], "props": [ { "kind": "gem", "position": "center", "animation": "spin", "scale": 1.8, "color": "#2f6bff" } ], "headline": "Blue blood", "effect": "sparkles", "sfx": "sparkle", "transition": "flash" },
+    { "narration": "But when it swims, the main heart stops beating. So swimming is exhausting!", "speaker": "narrator", "environment": "desert", "time": "sunset", "shot": "medium", "camera": "static", "actors": [ { "id": "rusty", "position": "center", "action": "run", "emotion": "scared", "entrance": "none" } ], "props": [], "headline": "", "effect": "speed_lines", "sfx": "whoosh", "transition": "cut" },
+    { "narration": "That is why an octopus would rather crawl. Smart, right?", "speaker": "bolt", "environment": "ocean", "time": "day", "shot": "medium", "camera": "crane_up", "actors": [ { "id": "bolt", "position": "left", "action": "talk", "emotion": "happy", "entrance": "drop" }, { "id": "rusty", "position": "right", "action": "celebrate", "emotion": "happy", "entrance": "pop" } ], "props": [], "headline": "Crawl > swim", "effect": "bubbles", "sfx": "boing", "transition": "zoom" }
+  ]
+}

@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import { normalize } from '../src/schema.js';
+import { chunk } from './overlay-chunk.js';
+import { mix, SR } from '../src/audio.js';
+
+const load = n => JSON.parse(fs.readFileSync(new URL(`../examples/${n}.json`, import.meta.url)));
+
+test('example scripts are valid', () => { for (const n of ['octopus', 'teddy']) assert.ok(normalize(load(n)).scenes.length > 3); });
+test('unknown speaker is rejected', () => { const s = load('teddy'); s.scenes[0].speaker = 'nobody'; assert.throws(() => normalize(s), /unknown speaker/); });
+test('bad values are repaired and collisions separated', () => {
+  const s = load('octopus'); s.cast[0].color = 'orange'; s.scenes[5].actors[1].position = 'left'; s.scenes[2].props[0].position = 'left'; s.scenes[2].props[0].scale = 99;
+  const n = normalize(s); assert.match(n.cast[0].color, /^#/); assert.notEqual(n.scenes[5].actors[0].position, n.scenes[5].actors[1].position);
+  assert.notEqual(n.scenes[2].props[0].position, 'left'); assert.equal(n.scenes[2].props[0].scale, 2.5);
+});
+test('captions keep every word in order', () => { const w = 'Wait, three? Why would anyone need three hearts?'.split(' ').map(w => ({ w })); assert.deepEqual(chunk(w).flat(), w); });
+test('audio has the right length and does not clip', () => {
+  const f = new URL('./tmp.wav', import.meta.url); mix({ file: f, duration: 3, mood: 'epic', clips: [{ start: 0.5, samples: new Float32Array(SR).fill(0.5) }], cues: [{ kind: 'boom', at: 1 }], musicGain: 1 });
+  const b = fs.readFileSync(f); fs.rmSync(f); assert.equal(b.length, 44 + 3 * SR * 2); let max = 0; for (let i = 44; i < b.length; i += 2) max = Math.max(max, Math.abs(b.readInt16LE(i))); assert.ok(max > 1000 && max <= 32000);
+});
+test('director sends a valid request and parses the streamed script (mock API)', async () => {
+  let body; const ex = normalize(load('teddy'));
+  const srv = http.createServer((q, r) => { let d = ''; q.on('data', x => d += x).on('end', () => { body = JSON.parse(d); r.writeHead(200, { 'content-type': 'text/event-stream' }); const ev = o => r.write(`event: ${o.type}\ndata: ${JSON.stringify(o)}\n\n`);
+    ev({ type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], stop_reason: null, usage: { input_tokens: 1, output_tokens: 1 } } }); ev({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
+    ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: JSON.stringify(ex) } }); ev({ type: 'content_block_stop', index: 0 }); ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 9 } }); ev({ type: 'message_stop' }); r.end(); }); });
+  await new Promise(r => srv.listen(0, r)); process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${srv.address().port}`; process.env.ANTHROPIC_API_KEY = 'test';
+  const { writeScript } = await import('../src/director.js'); const s = await writeScript({ topic: 'dreams', seconds: 30, model: 'claude-opus-5-6' });
+  srv.close(); srv.closeAllConnections(); assert.deepEqual(s, ex); assert.equal(body.output_config.format.type, 'json_schema'); assert.match(body.messages[0].content, /dreams/);
+});

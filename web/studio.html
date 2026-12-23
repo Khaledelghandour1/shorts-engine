@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Shorts Studio</title>
+<style>
+@font-face{font-family:Montserrat;font-weight:900;src:url(/node_modules/@fontsource/montserrat/files/montserrat-latin-900-normal.woff2)}
+:root{--ink:#1d2547;--soft:#59628a;--line:#c6cdef;--bg:#e4e7fc;--card:#fff;--blue:#2f62c9;--blue2:#edf1fe;--fur:#a85f14;--bad:#b3261e}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(#cfdcfd,#e6dff9) fixed;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+h1,h2{font-family:Montserrat,system-ui,sans-serif;font-weight:900;margin:0;letter-spacing:-.01em}h1{font-size:24px}h2{font-size:18px}
+main{max-width:1240px;margin:auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+header,header .tools{min-width:0;max-width:100%}header{grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+section,.side>div{background:var(--card);border-radius:16px;padding:18px;margin-bottom:16px}.side{position:sticky;top:16px}
+label{display:block;font-size:13px;color:var(--soft);min-width:0}input,select,textarea{display:block;width:100%;margin-top:3px;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-height:38px}
+textarea{resize:vertical;min-height:62px}input[type=color]{padding:3px}input[type=range]{padding:0;border:0;min-height:24px}input[type=checkbox]{display:inline;width:18px;height:18px;min-height:0;margin:0 6px 0 0;vertical-align:-4px}
+:focus-visible{outline:3px solid #7ea2f5;outline-offset:1px}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 14px;min-height:38px;cursor:pointer;text-decoration:none;display:inline-block}button:hover,.btn:hover{background:var(--blue2)}
+.main{background:var(--blue);border-color:var(--blue);color:#fff}.main:hover{background:#244fa6}.go{background:var(--fur);border-color:var(--fur);color:#fff;width:100%}.go:hover{background:#874b0e}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1 1 130px}.row>button{flex:0 0 auto}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin-top:10px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.tools{display:flex;gap:6px;flex-wrap:wrap}.tools button,.small{padding:4px 10px;min-height:32px;font-size:13px}
+.item{border-top:1px solid var(--line);padding:16px 0}.item:last-child{padding-bottom:0}.sub{background:var(--blue2);border-radius:10px;padding:10px;margin-top:10px}.sub .grid{margin-top:0}.sub .grid+.grid{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.sub b{display:block;font-size:13px;margin-bottom:6px}
+.phone{aspect-ratio:9/16;background:#151a33;border-radius:18px;overflow:hidden;display:grid;place-items:center;color:#c9d2f7;text-align:center;margin-bottom:12px;width:100%;max-height:62vh}.phone p{padding:24px;margin:0}.phone iframe,.phone video{width:100%;height:100%;border:0;display:block}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:var(--fur);transition:width .3s}.bar.wait i{width:35%;animation:w 1.4s ease-in-out infinite alternate}@keyframes w{to{margin-left:65%}}@media(prefers-reduced-motion:reduce){.bar.wait i{animation:none}}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}.err{color:var(--bad);font-weight:600}.list{list-style:none;margin:8px 0 0;padding:0}.list li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.list span{overflow-wrap:anywhere}[hidden]{display:none!important}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:12px}.side{position:static}}
+</style></head><body><main>
+<header><h1>Shorts Studio</h1><div class="tools"><select id="example" aria-label="Load an example" style="width:auto;max-width:min(100%,calc(100vw - 24px));margin:0"><option value="">Load an example</option></select><button id="download">Save script file</button><button id="open">Open script file</button><input id="file" type="file" accept=".json" hidden></div></header>
+<div>
+<section><h2>Topic</h2>
+<div class="row" style="margin-top:10px"><label style="flex:4 1 260px">What is the video about?<input id="topic" placeholder="Why do cats purr?"></label><label>Style (optional)<input id="style" placeholder="funny, for kids"></label><label style="flex:0 1 110px">Seconds<input id="seconds" type="number" min="10" max="180" value="30"></label><button class="main" id="write">Write script</button></div>
+<p class="note">Claude writes the script, which needs a Claude sign-in or API key. Examples and your own scripts work without one.</p></section>
+<div id="editor"></div></div>
+<aside class="side"><div><div class="phone" id="phone"><p>Load an example or write a script, then press Preview.</p></div>
+<button class="main" id="preview" style="width:100%">Preview</button><p class="note" id="stale" hidden>You changed the script. Press Preview to see it.</p>
+<div id="progress" hidden><div class="bar" id="bar"><i></i></div><div class="head" style="margin:0"><span id="ptext" role="status"></span><button class="small" id="cancel">Cancel</button></div></div><p class="note err" id="error" role="alert" hidden></p></div>
+<div><h2>Export</h2><div class="grid"><label>Quality<select id="quality"><option value="720,8">Draft, 720p</option><option value="1080,18" selected>Full, 1080p</option><option value="1080,30">Lush fur, 1080p</option></select></label><label>Voice speed<input id="speed" type="number" min="0.6" max="1.6" step="0.02" value="1.12"></label></div>
+<label style="margin-top:10px">Music volume<input id="music" type="range" min="0" max="2" step="0.1" value="1"></label><label style="margin:8px 0 12px"><input id="bloom" type="checkbox">Glow effect (best with a graphics card)</label>
+<button class="go" id="export">Export MP4</button><div id="result" hidden><p class="note">Your video is ready.</p><div class="tools"><a class="btn small" id="dl">Download MP4</a><button class="small" id="copy">Copy title and description</button></div></div></div>
+<div><h2>Your videos</h2><ul class="list" id="videos"></ul></div></aside>
+</main><script type="module">
+const $ = id => document.getElementById(id), nice = s => String(s).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+function h(tag, props = {}, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.flat().filter(k => k != null)); return e; }
+async function call(name, body, method = body ? 'POST' : 'GET') { let r; try { r = await fetch('/api/' + name, { method, ...(body && { body: body instanceof Blob ? body : JSON.stringify(body) }) }); } catch { throw new Error('The studio is not running. Start it again with: npm run studio'); } const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; }
+const fail = e => { $('error').textContent = e?.message ?? ''; $('error').hidden = !e; };
+let O, script = null, id = null, busy = false, previewed = false;
+
+const changed = () => { localStorage.setItem('studio', JSON.stringify({ script, id })); if (previewed) $('stale').hidden = false; };
+function load(s, vid = null) { script = structuredClone(s); id = vid; previewed = false; $('stale').hidden = $('result').hidden = true; $('phone').replaceChildren(h('p', {}, 'Press Preview to see this script.')); fail(); changed(); draw(); buttons(); }
+const buttons = () => { for (const b of ['preview', 'export', 'download']) $(b).disabled = !script || (busy && b !== 'download'); $('write').disabled = busy; };
+
+// form controls bound to one property
+const text = (o, k, label, area) => h('label', {}, label, h(area ? 'textarea' : 'input', { value: o[k], oninput: e => { o[k] = e.target.value; changed(); } }));
+const pick = (o, k, label, list, after) => h('label', {}, label, h('select', { onchange: e => { o[k] = e.target.value; changed(); after?.(); } }, list.map(v => { const [val, name] = Array.isArray(v) ? v : [v, nice(v)]; return h('option', { value: val, selected: val === o[k] }, name); })));
+const color = (o, k, label) => h('label', {}, label, h('input', { type: 'color', value: o[k], oninput: e => { o[k] = e.target.value; changed(); } }));
+const size = (o, k, label, min, max) => h('label', {}, label, h('input', { type: 'number', min, max, step: 0.1, value: o[k], oninput: e => { if (e.target.value) { o[k] = +e.target.value; changed(); } } }));
+const btn = (label, onclick, disabled = false) => h('button', { type: 'button', onclick, disabled }, label);
+const edit = f => () => { f(); changed(); draw(); };
+const free = (list, used) => list.find(p => !used.includes(p)) ?? list[0];
+
+function draw() {
+  const root = $('editor'); if (!script) return root.replaceChildren(h('section', {}, h('h2', {}, 'No script yet'), h('p', { className: 'note' }, 'Type a topic above, or start from an example or a blank script.'), h('div', { className: 'tools', style: 'margin-top:10px' }, O.examples.map(x => btn(x.title, () => load(x.script))), btn('Blank script', () => load(blank())))));
+  const s = script, who = () => [['narrator', 'Narrator'], ...s.cast.map(c => [c.id, c.id])], names = s.cast.map(c => [c.id, c.id]);
+  const cast = s.cast.map((c, i) => h('div', { className: 'item' }, h('div', { className: 'head' }, h('strong', {}, c.id), h('div', { className: 'tools' }, btn('Remove', edit(() => { s.cast.splice(i, 1); for (const x of s.scenes) { x.actors = x.actors.filter(a => a.id !== c.id); if (x.speaker === c.id) x.speaker = 'narrator'; } })))),
+    h('div', { className: 'grid' }, h('label', {}, 'Name', h('input', { value: c.id, onchange: e => { const n = e.target.value.trim(), old = c.id; if (!n || n === 'narrator' || s.cast.some(x => x !== c && x.id === n)) { e.target.value = old; return fail(new Error('Every character needs its own name.')); } fail(); c.id = n; for (const x of s.scenes) { if (x.speaker === old) x.speaker = n; for (const a of x.actors) if (a.id === old) a.id = n; } changed(); draw(); } })),
+      pick(c, 'kind', 'Character', O.KINDS), color(c, 'color', 'Fur or skin'), color(c, 'accent', 'Clothes'), pick(c, 'outfit', 'Outfit', O.OUTFITS), pick(c, 'pattern', 'Pattern', O.PATTERNS), pick(c, 'accessory', 'Accessory', O.ACCESSORIES), pick(c, 'voice', 'Voice', O.VOICES), size(c, 'size', 'Size', 0.6, 1.4),
+      h('label', {}, '3D model', h('select', { onchange: e => { if (e.target.value) c.model = e.target.value; else delete c.model; changed(); } }, h('option', { value: '' }, 'Built in'), O.models.map(m => h('option', { value: m, selected: m === c.model }, m)))))));
+  const scenes = s.scenes.map((x, i) => { const used = () => [...x.actors, ...x.props].map(q => q.position);
+    return h('div', { className: 'item' }, h('div', { className: 'head' }, h('strong', {}, `Scene ${i + 1}`), h('div', { className: 'tools' }, btn('Play', () => playScene(i)), btn('Up', edit(() => s.scenes.splice(i - 1, 0, ...s.scenes.splice(i, 1))), !i), btn('Down', edit(() => s.scenes.splice(i + 1, 0, ...s.scenes.splice(i, 1))), i === s.scenes.length - 1), btn('Duplicate', edit(() => s.scenes.splice(i, 0, structuredClone(x)))), btn('Remove', edit(() => s.scenes.splice(i, 1)), s.scenes.length < 2))),
+      text(x, 'narration', 'What is said', true),
+      h('div', { className: 'grid' }, pick(x, 'speaker', 'Who speaks', who()), text(x, 'headline', 'Big title (optional)'), pick(x, 'environment', 'Place', O.ENVIRONMENTS), pick(x, 'time', 'Time', O.TIMES), pick(x, 'shot', 'Shot', O.SHOTS), pick(x, 'camera', 'Camera', O.CAMERA_MOVES), pick(x, 'effect', 'Effect', O.EFFECTS), pick(x, 'sfx', 'Sound', O.SFX), pick(x, 'transition', 'Transition', O.TRANSITIONS)),
+      h('div', { className: 'sub' }, h('b', {}, 'Characters in this scene'), x.actors.map((a, j) => h('div', { className: 'grid' }, pick(a, 'id', 'Who', names), pick(a, 'action', 'Action', O.ACTIONS), pick(a, 'emotion', 'Mood', O.EMOTIONS), pick(a, 'position', 'Position', O.POSITIONS), pick(a, 'entrance', 'Entrance', O.ENTRANCES), h('label', {}, '\u00a0', btn('Remove', edit(() => x.actors.splice(j, 1)))))), h('div', { className: 'tools', style: 'margin-top:8px' }, btn('Add character', edit(() => x.actors.push({ id: (s.cast.find(c => !x.actors.some(a => a.id === c.id)) ?? s.cast[0]).id, position: free(O.POSITIONS, used()), action: 'talk', emotion: 'happy', entrance: 'none' })), !s.cast.length || x.actors.length > 3))),
+      h('div', { className: 'sub' }, h('b', {}, 'Objects'), x.props.map((p, j) => h('div', { className: 'grid' }, pick(p, 'kind', 'Object', O.PROPS), pick(p, 'position', 'Position', O.PROP_POSITIONS), pick(p, 'animation', 'Movement', O.PROP_ANIMATIONS), size(p, 'scale', 'Size', 0.3, 2.5), h('label', {}, 'Colour', h('input', { type: 'color', value: p.color === 'default' ? '#ffffff' : p.color, title: p.color === 'default' ? 'Using the natural colour' : '', oninput: e => { p.color = e.target.value; changed(); } })), h('label', {}, '\u00a0', btn('Remove', edit(() => x.props.splice(j, 1)))))), h('div', { className: 'tools', style: 'margin-top:8px' }, btn('Add object', edit(() => x.props.push({ kind: 'star', position: free(O.PROP_POSITIONS, used()), animation: 'float', scale: 1, color: 'default' })), x.props.length > 5)))); });
+  const up = h('input', { type: 'file', accept: '.glb', hidden: true, onchange: async e => { const f = e.target.files[0]; if (!f) return; try { O.models = (await call('model/' + encodeURIComponent(f.name.replace(/[^\w.-]+/g, '-')), f, 'PUT')).models; fail(); draw(); } catch (x) { fail(x); } } });
+  root.replaceChildren(
+    h('section', {}, h('h2', {}, 'Video'), h('div', { style: 'margin-top:10px' }, text(s, 'title', 'Title')), h('div', { style: 'margin-top:10px' }, text(s, 'description', 'Description', true)), h('div', { className: 'grid' }, h('label', {}, 'Hashtags', h('input', { value: s.hashtags.join(' '), oninput: e => { s.hashtags = e.target.value.split(/[\s,]+/).map(t => t.replace(/^#+/, '')).filter(Boolean); changed(); } })), pick(s, 'mood', 'Music', O.MOODS), pick(s, 'narrator_voice', 'Narrator voice', O.VOICES))),
+    h('section', {}, h('div', { className: 'head' }, h('h2', {}, 'Characters'), h('div', { className: 'tools' }, btn('Upload 3D model', () => up.click()), up, btn('Add character', edit(() => s.cast.push(newCast(s)))))), cast),
+    h('section', {}, h('h2', {}, 'Scenes'), h('div', { style: 'margin-top:10px' }, scenes), h('div', { className: 'tools', style: 'margin-top:14px' }, btn('Add scene', edit(() => s.scenes.push(newScene(s)))))));
+}
+const newCast = s => { let n = 1, name; do name = 'Character ' + n++; while (s.cast.some(c => c.id === name)); return { id: name, kind: 'bear', color: '#cf8c45', accent: '#4a80dc', accessory: 'none', outfit: 'pajamas', pattern: 'stars', voice: 'male_friendly', size: 1 }; };
+const newScene = s => ({ narration: 'Write what is said here.', speaker: s.cast[0]?.id ?? 'narrator', environment: 'dream', time: 'day', shot: 'medium', camera: 'push_in', actors: s.cast[0] ? [{ id: s.cast[0].id, position: 'center', action: 'talk', emotion: 'happy', entrance: 'none' }] : [], props: [], headline: '', effect: 'none', sfx: 'none', transition: 'cut' });
+const blank = () => { const s = { title: 'My new Short', description: '', hashtags: ['shorts'], mood: 'upbeat', narrator_voice: 'female_warm', cast: [], scenes: [] }; s.cast.push(newCast(s)); s.scenes.push(newScene(s)); return s; };
+
+// jobs
+async function follow() {
+  busy = true; buttons(); $('progress').hidden = false; fail(); let j;
+  try { for (;;) { j = await call('status'); if (j.state !== 'running') break; const exp = j.kind === 'export' && j.percent > 0; $('bar').className = exp ? 'bar' : 'bar wait'; $('bar').firstChild.style.width = exp ? j.percent + '%' : '';
+    $('ptext').textContent = exp ? j.percent < 5 ? 'Rendering' : `${j.percent}%, about ${j.left > 90 ? Math.round(j.left / 60) + ' min' : j.left + ' s'} left` : { write: 'Writing the script', prepare: 'Recording the voices', export: 'Preparing the video' }[j.kind]; await new Promise(r => setTimeout(r, 700)); }
+    if (j.state === 'failed') throw new Error(j.message); return j;
+  } finally { busy = false; $('progress').hidden = true; buttons(); videos(); }
+}
+const settings = () => ({ script, id, speed: $('speed').value, music: $('music').value });
+async function preview() {
+  try { id = (await call('prepare', settings())).id; const sent = JSON.stringify(script); const j = await follow(); if (j.state !== 'done') return false; previewed = true; $('stale').hidden = JSON.stringify(script) === sent; localStorage.setItem('studio', JSON.stringify({ script, id }));
+    const f = h('iframe', { title: 'Video preview', allow: 'autoplay', src: `/web/index.html?w=360&fur=8&job=${encodeURIComponent('/output/' + id)}&v=${Date.now()}` }); $('phone').replaceChildren(f); return true; } catch (e) { fail(e); return false; }
+}
+async function playScene(i) {
+  if (busy) return; if (!$('phone').querySelector('iframe') || !$('stale').hidden) if (!await preview()) return;
+  const w = $('phone').querySelector('iframe').contentWindow; for (let n = 0; n < 150 && !w.seekScene; n++) await new Promise(r => setTimeout(r, 200)); w.seekScene?.(i); $('phone').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+$('preview').onclick = preview;
+$('write').onclick = async () => { try { const r = await call('write', { topic: $('topic').value, style: $('style').value, seconds: $('seconds').value }), j = await follow(); if (j.state === 'done') load(await (await fetch(`/output/${encodeURIComponent(r.id)}/script.json`)).json(), r.id); } catch (e) { fail(e); } };
+$('topic').onkeydown = e => { if (e.key === 'Enter' && !busy) $('write').click(); };
+const show = v => { $('phone').replaceChildren(h('video', { controls: true, playsInline: true, src: `/output/${encodeURIComponent(v)}/short.mp4?v=${Date.now()}` })); previewed = false; $('stale').hidden = true; $('dl').href = `/output/${encodeURIComponent(v)}/short.mp4`; $('dl').download = v + '.mp4'; $('result').hidden = false; };
+$('export').onclick = async () => { try { const [width, fur] = $('quality').value.split(','); $('result').hidden = true; id = (await call('export', { ...settings(), width, fur, bloom: $('bloom').checked })).id; $('phone').replaceChildren(h('p', {}, 'Exporting your video.')); const j = await follow(); if (j.state === 'done') show(id); else $('phone').replaceChildren(h('p', {}, 'Export cancelled.')); changed(); } catch (e) { fail(e); } };
+$('cancel').onclick = () => call('cancel', {}).catch(fail);
+$('copy').onclick = async () => { const t = `${script.title}\n\n${script.description}\n\n${script.hashtags.map(x => '#' + x).join(' ')}`; try { await navigator.clipboard.writeText(t); $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy title and description'; }, 1500); } catch { fail(new Error('Your browser blocked copying. The text is also in youtube.txt in the video folder.')); } };
+$('example').onchange = e => { const x = O.examples[e.target.value]; e.target.value = ''; if (x && (!script || confirm('Replace the script you are editing?'))) load(x.script); };
+$('download').onclick = () => { const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(script, null, 2)], { type: 'application/json' })), download: 'script.json' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+$('open').onclick = () => $('file').click();
+$('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const s = JSON.parse(await f.text()); if (!Array.isArray(s.cast) || !Array.isArray(s.scenes) || !Array.isArray(s.hashtags)) throw 0; s.cast = s.cast.map(c => ({ outfit: 'none', pattern: 'plain', ...c })); load(s); } catch { fail(new Error('That file is not a script from this engine.')); } };
+async function videos() { try { const v = await call('videos'); $('videos').replaceChildren(...(v.length ? v.map(x => h('li', {}, h('span', {}, x.title), h('div', { className: 'tools' }, btn('Edit', async () => { if (busy || (script && id !== x.id && !confirm('Replace the script you are editing?'))) return; load(await (await fetch(`/output/${encodeURIComponent(x.id)}/script.json`)).json(), x.id); if (x.video) show(x.id); })))) : [h('li', {}, 'Nothing here yet')])); } catch (e) { fail(e); } }
+
+try { O = await call('options'); O.examples.forEach((x, i) => $('example').append(h('option', { value: i }, x.title))); try { const s = JSON.parse(localStorage.getItem('studio')); if (s?.script) ({ script, id } = s); } catch {} draw(); buttons(); videos();
+  const j = await call('status'); if (j.state === 'running') { const r = await follow(); if (r.kind === 'export' && r.state === 'done') show(r.id); } } catch (e) { fail(e); }
+</script></body></html>

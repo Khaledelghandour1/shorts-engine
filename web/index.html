@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>Shorts Engine preview</title>
+<style>html,body{margin:0;height:100%;background:#111;display:grid;place-items:center;font-family:Montserrat,sans-serif}canvas{height:96vh;border-radius:12px;cursor:pointer}canvas,button{grid-area:1/1}button{width:84px;height:84px;border:0;border-radius:50%;background:#fffd;color:#1d2547;font-size:32px;padding-left:10px;cursor:pointer}button[hidden]{display:none}</style>
+<style>@font-face{font-family:Montserrat;font-weight:900;src:url(/node_modules/@fontsource/montserrat/files/montserrat-latin-900-normal.woff2)}</style>
+<canvas id="out" title="Click to play or pause"></canvas><button id="play" hidden aria-label="Play">&#9654;</button><audio id="audio" preload="auto"></audio>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module" src="main.js"></script>

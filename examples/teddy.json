@@ -1,0 +1,132 @@
+{
+  "title": "What Your Body Does While You Dream",
+  "description": "Barnaby the bear can't sleep, so he finds out what really happens when we dream.",
+  "hashtags": [
+    "shorts",
+    "sleep",
+    "dreams",
+    "teddybear",
+    "3danimation"
+  ],
+  "mood": "calm",
+  "narrator_voice": "female_warm",
+  "cast": [
+    {
+      "id": "barnaby",
+      "kind": "bear",
+      "color": "#cf8c45",
+      "accent": "#4a80dc",
+      "accessory": "none",
+      "outfit": "pajamas",
+      "pattern": "stars",
+      "voice": "male_friendly",
+      "size": 1
+    }
+  ],
+  "scenes": [
+    {
+      "narration": "Your body switches off your muscles every single night!",
+      "speaker": "barnaby",
+      "environment": "dream",
+      "time": "day",
+      "shot": "medium",
+      "camera": "push_in",
+      "actors": [
+        {
+          "id": "barnaby",
+          "position": "center",
+          "action": "present",
+          "emotion": "happy",
+          "entrance": "pop"
+        }
+      ],
+      "props": [],
+      "headline": "",
+      "effect": "none",
+      "sfx": "pop",
+      "transition": "cut"
+    },
+    {
+      "narration": "When you dream, your brain is almost as busy as when you are awake.",
+      "speaker": "barnaby",
+      "environment": "room",
+      "time": "night",
+      "shot": "medium",
+      "camera": "orbit_right",
+      "actors": [
+        {
+          "id": "barnaby",
+          "position": "center",
+          "action": "think",
+          "emotion": "surprised",
+          "entrance": "none"
+        }
+      ],
+      "props": [
+        {
+          "kind": "brain",
+          "position": "above",
+          "animation": "pulse",
+          "scale": 0.9,
+          "color": "default"
+        }
+      ],
+      "headline": "",
+      "effect": "sparkles",
+      "sfx": "sparkle",
+      "transition": "flash"
+    },
+    {
+      "narration": "So it holds your arms and legs still, to stop you acting out the dream.",
+      "speaker": "barnaby",
+      "environment": "dream",
+      "time": "day",
+      "shot": "close_up",
+      "camera": "push_in",
+      "actors": [
+        {
+          "id": "barnaby",
+          "position": "center",
+          "action": "talk",
+          "emotion": "neutral",
+          "entrance": "none"
+        }
+      ],
+      "props": [],
+      "headline": "",
+      "effect": "none",
+      "sfx": "ding",
+      "transition": "zoom"
+    },
+    {
+      "narration": "Good news for everyone near me. Good night!",
+      "speaker": "barnaby",
+      "environment": "meadow",
+      "time": "night",
+      "shot": "medium",
+      "camera": "pull_out",
+      "actors": [
+        {
+          "id": "barnaby",
+          "position": "center",
+          "action": "wave",
+          "emotion": "happy",
+          "entrance": "none"
+        }
+      ],
+      "props": [
+        {
+          "kind": "star",
+          "position": "above_left",
+          "animation": "float",
+          "scale": 0.6,
+          "color": "default"
+        }
+      ],
+      "headline": "Good night!",
+      "effect": "fireflies",
+      "sfx": "sparkle",
+      "transition": "fade"
+    }
+  ]
+}
