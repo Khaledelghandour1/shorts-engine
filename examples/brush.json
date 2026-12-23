@@ -1354,14 +1354,31 @@
    "seconds": 8,
    "sing": [
     {
-     "beat": 1.5,
-     "who": "narrator",
-     "sing": "Spit/60:.5 and/60:.5 rinse,/64:1.25 now/64:.75 look/65:1 and/67:.5 see!/62:1.25"
+     "beat": 1.25,
+     "who": "Teddy",
+     "sing": "Spit/60:.75",
+     "say": "Spit!"
     },
     {
-     "beat": 8.5,
+     "beat": 2.5,
      "who": "Teddy",
-     "sing": "What/67:.5 a/69:.5 happy/67:.5,65:.5 smile/64:1 for/62:.5 me!/60:1.5"
+     "sing": "and/60:.5 rinse,/64:1.25"
+    },
+    {
+     "beat": 4.5,
+     "who": "Teddy",
+     "sing": "now/64:.75 look/65:.75 and/67:.5 see!/62:1.5"
+    },
+    {
+     "beat": 8,
+     "who": "Teddy",
+     "sing": "What/67:.75 a/69:.5",
+     "say": "What a"
+    },
+    {
+     "beat": 9.5,
+     "who": "Teddy",
+     "sing": "happy/67:.5,65:.5 smile/64:1 for/62:.5 me!/60:1.5"
     }
    ],
    "narration": "Spit and rinse, now look and see! What a happy smile for me!",
@@ -1476,7 +1493,12 @@
     {
      "beat": 1,
      "who": "Teddy",
-     "sing": "Shiny,/72:.75,67:.75 shiny,/72:.75,67:.75 what/71:.5 a/69:.5 sight!/67:1.5"
+     "sing": "Shiny,/72:.75,67:.75 shiny,/72:.75,67:.75"
+    },
+    {
+     "beat": 4.25,
+     "who": "Teddy",
+     "sing": "what/71:.75 a/69:.5 sight!/67:1.5"
     },
     {
      "beat": 8,

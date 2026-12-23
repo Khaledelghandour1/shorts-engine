@@ -39,9 +39,13 @@ function face(head, o) {
   const smile = m(new THREE.TorusGeometry(0.115, 0.0075, 10, 30, 2.2), dark, [0, 0.085, 0], [0, 0, -Math.PI / 2 - 1.1]);
   // open mouth: a D shape with teeth-free dark interior and a tongue
   const open = group(m(dome(0.115), mat('#4a0f18', { roughness: 0.7 }), [0, 0, 0], [Math.PI, 0, 0], [1, 1.05, 0.3]), m(ball(0.07), mat('#f0626e', { roughness: 0.45 }), [0, -0.077, 0.012], [0, 0, 0], [1, 0.5, 0.42]), m(new THREE.TorusGeometry(0.2, 0.0075, 10, 30, 1.25), dark, [0, 0.168, 0.012], [0, 0, -Math.PI / 2 - 0.625]));
-  if (o.teeth) open.add(...[-2, -1, 0, 1, 2].map(i => m(box(0.0385, 0.052, 0.03, 0.007), mat('#ffffff', { roughness: 0.12, emissive: '#ffffff', emissiveIntensity: 0.12 }), [i * 0.0375, -0.027, 0.026 - Math.abs(i) * 0.002])));
+  let teeth; if (o.teeth) { // a gently curved row of small, rounded milk teeth
+    const M = new THREE.MeshPhysicalMaterial({ color: '#fffdf6', roughness: 0.22, clearcoat: 0.8, clearcoatRoughness: 0.15, emissive: '#fff6e6', emissiveIntensity: 0.1 }); teeth = group(); open.add(teeth);
+    for (const [x, w, h] of [[0.0148, 0.0262, 0.036], [0.0432, 0.0242, 0.034], [0.0692, 0.0215, 0.03]]) for (const s of [-1, 1]) { const g = new THREE.Shape(), q = w / 2, c = w * 0.27; g.moveTo(-q, 0.012); g.lineTo(q, 0.012); g.lineTo(q, -h + c); g.quadraticCurveTo(q, -h, q - c, -h); g.lineTo(-q + c, -h); g.quadraticCurveTo(-q, -h, -q, -h + c); g.closePath();
+      teeth.add(m(new THREE.ExtrudeGeometry(g, { depth: 0.006, bevelSize: 0.0022, bevelThickness: 0.005, bevelSegments: 4, curveSegments: 8 }), M, [s * x, -0.004, 0.031 - x * x * 1.1], [0, s * x * 1.8, 0])); }
+  }
   mouth.add(smile, open); mouth.traverse(x => { x.castShadow = false; }); f.add(mouth);
-  return { eyes, brows, smile, open, mouth, width: W };
+  return { eyes, brows, smile, open, teeth, mouth, width: W };
 }
 
 const ears = (mk, x, y, tilt) => [-1, 1].map(s => { const e = mk(s); e.position.set(s * x, y, 0); e.rotation.z = -s * tilt; return e; });
@@ -194,7 +198,7 @@ export class Character {
   }
 
   #emote(w, e, talk, from = e, k = 1) {
-    const { eyes, brows, smile, open } = this.face, bp = (w * 0.31 + Math.floor(w * 0.31) * 0.37) % 1 / 0.06, shut = bp < 1 ? Math.min(1, Math.sin(bp * Math.PI) * 1.4) : 0, blinking = shut > 0.6;
+    const { eyes, brows, smile, open, teeth } = this.face, bp = (w * 0.31 + Math.floor(w * 0.31) * 0.37) % 1 / 0.06, shut = bp < 1 ? Math.min(1, Math.sin(bp * Math.PI) * 1.4) : 0, blinking = shut > 0.6;
     const mixed = f => lerp(f(from), f(e), k), lid0 = mixed(x => ({ surprised: -1.25, scared: -1.2, sad: -0.62, angry: -0.5, sleepy: 1.05, yawn: 0.85, happy: -1.02, neutral: -0.98 })[x]), lid = lerp(lid0, 1.15, shut);
     const gx = Math.sin(w * 0.7) * 0.14, gy = Math.sin(w * 0.43 + 1) * 0.07;
     for (const { userData: d } of eyes) {
@@ -207,6 +211,7 @@ export class Character {
     const down = ['sad', 'angry', 'scared'].includes(e), o = Math.max(talk, mixed(x => ({ happy: 0.55, surprised: 0.7, scared: 0.4, yawn: 1.15 })[x] ?? 0));
     open.visible = o > 0.12; smile.visible = !open.visible;
     open.scale.set(mixed(x => x === 'happy' ? 1.05 : x === 'surprised' ? 0.62 : 0.8) + (1 - o) * 0.1, 0.25 + o * 0.85, 1); open.children[2].visible = !down && e !== 'surprised' && e !== 'yawn';
+    if (teeth) teeth.scale.set(1.12, Math.min(1.15, 0.75 / open.scale.y + 0.15), 1); // teeth keep their shape while the jaw moves
     smile.rotation.z = (down ? Math.PI / 2 : -Math.PI / 2) - 1.1; smile.position.y = down ? -0.13 : 0.085;
   }
 }

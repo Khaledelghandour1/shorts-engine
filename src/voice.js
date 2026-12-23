@@ -19,10 +19,11 @@ function load(root) {
 }
 
 function trim(x) {
-  let a = 0, b = x.length - 1;
-  while (a < b && Math.abs(x[a]) < 0.01) a++;
-  while (b > a && Math.abs(x[b]) < 0.01) b--;
-  return x.slice(Math.max(0, a - 900), Math.min(x.length, b + 1800));
+  // judged on 10 ms averages, low enough to keep a soft closing "th", "f" or "s"
+  const n = 240, e = i => { let s = 0; for (let k = i; k < i + n && k < x.length; k++) s += x[k] * x[k]; return Math.sqrt(s / n); }; let a = 0, b = x.length - n;
+  while (a < b && e(a) < 0.0022) a += 60;
+  while (b > a && e(b) < 0.0022) b -= 60;
+  return x.slice(Math.max(0, a - 240), Math.min(x.length, b + n + 720));
 }
 // Rough spoken length of a word: vowel groups dominate, punctuation adds a pause.
 const weight = w => 1 + 1.6 * (w.toLowerCase().match(/[aeiouy]+/g)?.length ?? 1) + 0.12 * w.length + (/[,;:\u2014-]$/.test(w) ? 1.6 : 0);

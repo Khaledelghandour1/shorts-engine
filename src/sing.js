@@ -64,7 +64,7 @@ function syllables(x, clips, counts) {
 
 /** Sing a phrase. Vowels land on the beat and take up the note; consonants keep close to their spoken length. */
 function singPhrase(x, vowels, starts, durs, midis, seed) {
-  const f0 = pitchTrack(x), M = marks(x, f0), r = rng(seed), n = durs.length, lead = Math.min(vowels[0][0], SR * 0.2), t0 = starts[0], pos = i => lead + (starts[i] - t0) * SR, tail = Math.min(x.length - vowels[n - 1][1], SR * 0.22);
+  const f0 = pitchTrack(x), M = marks(x, f0), r = rng(seed), n = durs.length, lead = Math.min(vowels[0][0], SR * 0.2), t0 = starts[0], pos = i => lead + (starts[i] - t0) * SR, tail = Math.min(x.length - vowels[n - 1][1], SR * 0.3);
   const map = [[0, vowels[0][0] - lead]]; for (let i = 0; i < n; i++) { const [a, b] = vowels[i], o = pos(i), next = i < n - 1 ? pos(i + 1) : o + durs[i] * SR, gap = i < n - 1 ? vowels[i + 1][0] - b : tail * 0.7, d = next - o, c = Math.min(gap, d * 0.42), hold = next - c, atk = Math.min((b - a) * 0.3, SR * 0.05, (hold - o) * 0.3); map.push([o, a], [o + atk, a + atk], [hold - atk, b - atk], [hold, b]); }
   const endT = map.at(-1)[0]; map.push([endT + tail, vowels[n - 1][1] + tail]);
   const len = Math.ceil(endT + tail), y = new Float32Array(len + 2400); let seg = 0, mi = 0, t = 0, drift = 0;
@@ -76,7 +76,7 @@ function singPhrase(x, vowels, starts, durs, midis, seed) {
     if (q.v) {
       const s = (t - lead) / SR + t0, i = clamp(starts.findLastIndex(z => s >= z - 0.045), 0, n - 1), u = s - starts[i] + 0.045, from = i && starts[i] - starts[i - 1] - durs[i - 1] < 0.05 ? midis[i - 1] : midis[i] - 1.2, g = clamp(u / 0.09, 0, 1), glide = g * g * (3 - 2 * g);
       drift += (r() - 0.5) * 0.02 - drift * 0.02; const vib = durs[i] > 0.55 ? Math.sin(TAU * 5.3 * u) * 0.24 * clamp((u - 0.3) * 3, 0, 1) : 0; step = SR / hz(from + (midis[i] - from) * glide + vib + drift); gain = Math.min(1.1, step / q.p + 0.1);
-    } else { step = SR * 0.005; c = clamp(src + (r() - 0.5) * SR * 0.003, 0, x.length - 1); }
+    } else { step = SR * 0.005; c = clamp(src + (r() - 0.5) * SR * 0.003, 0, x.length - 1); let e = 0; for (let k = -200; k < 200; k += 4) e += (x[Math.round(c) + k] ?? 0) ** 2; e = Math.sqrt(e / 100); gain = e > 0.006 ? clamp((0.034 / e) ** 0.8, 1, 3) : 1; } // lift faint consonants such as "th"
     const P = q.p; for (let j = -Math.floor(P); j < P; j++) { const d = Math.round(t) + j, z = Math.round(c) + j; if (d >= 0 && d < y.length && z >= 0 && z < x.length) y[d] += x[z] * gain * (0.5 + 0.5 * Math.cos(Math.PI * j / P)); }
     t += step;
   }
