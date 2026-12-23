@@ -85,9 +85,9 @@ export function mix({ file, duration, mood, clips, cues, musicGain, bed: own }) 
   const pcm = Buffer.alloc(44 + N * 2); let env = 0;
   for (let i = 0; i < N; i++) {
     const v = Math.abs(voice[i]); env = v > env ? env + (v - env) * 0.002 : env * 0.99996; // duck music under speech
-    const duck = own ? 1 - 0.2 * Math.min(1, env * 12) : 1 - 0.65 * Math.min(1, env * 12), t = i / SR;
+    const duck = own ? 1 - 0.6 * Math.min(1, env * 12) : 1 - 0.65 * Math.min(1, env * 12), t = i / SR;
     const fade = own ? Math.min(1, (duration - t) * 5) : Math.min(1, t * 4, (duration - t) * 1.5);
-    const y = Math.tanh(voice[i] * 1.3 + fx[i] * 0.6 + bed[i] * musicGain * duck * fade);
+    const y = Math.tanh(voice[i] * 1.3 + fx[i] * (own ? 0.6 * (1 - 0.55 * Math.min(1, env * 12)) : 0.6) + bed[i] * musicGain * duck * fade);
     pcm.writeInt16LE(Math.round(y * 32000), 44 + i * 2);
   }
   pcm.write('RIFF', 0); pcm.writeUInt32LE(36 + N * 2, 4); pcm.write('WAVEfmt ', 8); pcm.writeUInt32LE(16, 16);

@@ -103,3 +103,9 @@ export function band(song, duration) {
     if (b % 8 === 0) bell(t, key + 24 + c[0], 0.03); }
   return out;
 }
+/** Lifts consonants (2 kHz and up) and evens out loudness, so lyrics stay clear over the band. */
+export function clear(x) {
+  const k = 1 - Math.exp(-TAU * 2200 / SR), y = new Float32Array(x.length); let lp = 0, lp2 = 0, env = 0;
+  for (let i = 0; i < x.length; i++) { lp += k * (x[i] - lp); lp2 += k * (lp - lp2); const v = x[i] + (x[i] - lp2) * 0.9, a = Math.abs(v); env += (a > env ? 0.004 : 0.0002) * (a - env); y[i] = v * Math.min(2.2, (0.12 / Math.max(0.03, env)) ** 0.45); }
+  return y;
+}
