@@ -48,7 +48,7 @@ export async function render({ root, jobDir, job, out, width, fur, bloom, worker
   const total = Math.round(job.duration * job.fps), pending = new Map(); let next = 0, done = 0, failure;
   const ff = spawn(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', job.fps, '-c:v', 'mjpeg', '-i', '-', '-i', path.join(jobDir, 'audio.wav'),
     '-map', '0:v', '-map', '1:a', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-profile:v', 'high', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-    '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-t', job.duration, '-movflags', '+faststart', out].map(String), { stdio: ['pipe', 'inherit', 'pipe'] });
+    '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.7:level=0', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-t', job.duration, '-movflags', '+faststart', out].map(String), { stdio: ['pipe', 'inherit', 'pipe'] });
   let err = ''; ff.stderr.on('data', d => err += d); ff.stdin.on('error', () => {});
   const closed = new Promise((res, rej) => { ff.on('error', e => { failure = e; rej(e); }); ff.on('close', c => { if (c) { failure = new Error('ffmpeg failed: ' + err); rej(failure); } else res(); }); }); closed.catch(() => {});
   const flush = async () => { while (pending.has(next)) { const b = pending.get(next); pending.delete(next++); if (!ff.stdin.write(b)) await Promise.race([new Promise(r => ff.stdin.once('drain', r)), closed.catch(() => {})]); } };
