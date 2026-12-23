@@ -28,7 +28,7 @@ function face(head, o) {
     else {
       const eye = group(); eye.scale.set(0.95, 1.14, 0.56); e.add(eye);
       const orb = m(ball(R, 40), new THREE.MeshPhysicalMaterial({ map: irisTexture(o.iris ?? '#a8541c'), roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 }));
-      const lid = group(o.fur ? furry(dome(R * 1.03), o.lid, [0, 0, 0], [0, 0, 0], 1, { len: 0.028, density: 88 }) : m(dome(R * 1.07), mat(shade(o.lid, -0.12), { roughness: 1, side: THREE.DoubleSide })), m(ring(R * 1.075, 0.0085), dark, [0, 0, 0], [Math.PI / 2, 0, 0]));
+      const lid = group(o.fur ? furry(dome(R * 1.03), o.lid, [0, 0, 0], [0, 0, 0], 1, { len: 0.02, density: 135 }) : m(dome(R * 1.07), mat(shade(o.lid, -0.12), { roughness: 1, side: THREE.DoubleSide })), m(ring(R * 1.075, 0.0085), dark, [0, 0, 0], [Math.PI / 2, 0, 0]));
       eye.add(orb, lid); Object.assign(e.userData, { orb, lid, s });
     }
     e.traverse(x => { x.castShadow = false; }); eyes.push(e); f.add(e);
@@ -49,10 +49,11 @@ export const FURRY = new Set(['cat', 'dog', 'fox', 'bear', 'bunny', 'panda', 'mo
 
 function buildHead(kind, C, A, teeth) {
   const h = group(), plush = FURRY.has(kind), cream = '#' + shade(C, 0.62).getHexString(), light = mat(cream), pink = mat('#f2a0a4', { roughness: 0.9 }), nose = mat('#3a2320', { roughness: 0.3 }), dark = mat(DARK), fur = mat(C);
-  const F = (g, c, p, r, s, o) => plush ? furry(g, c, p, r, s, o) : m(g, c, p, r, s), L = { len: 0.022, density: 105 };
-  const round = (sx = 1, sy = 0.94, sz = 0.94) => { h.add(F(ball(0.5, 44), C, [0, 0, 0], [0, 0, 0], [sx, sy, sz])); if (plush) h.add(...[-1, 1].map(s => F(ball(0.27), C, [s * 0.27, -0.17, 0.16], [0, 0, 0], [1, 0.85, 0.95])), F(ball(0.11, 18), C, [0.02, 0.43, 0.08], [0, 0, 0], [1.3, 0.6, 1], { len: 0.12, density: 75 })); };
+  const F = (g, c, p, r, s, o) => plush ? furry(g, c, p, r, s, o) : m(g, c, p, r, s), L = { len: 0.024, density: 135, bald: [[0, -0.185, 0.52, 0.1]] };
+  const bald = [[-0.21, 0.09, 0.43, 0.15], [0.21, 0.09, 0.43, 0.15]], coat = kind === 'panda' || kind === 'monster' ? { bald } : { bald, tint: { at: [0, -0.2, 0.42, 0.29], color: cream } };
+  const round = (sx = 1, sy = 0.94, sz = 0.94) => { h.add(F(ball(0.5, 56), C, [0, 0, 0], [0, 0, 0], [sx, sy, sz], coat)); if (plush) h.add(...[-1, 1].map(s => F(ball(0.27), C, [s * 0.27, -0.17, 0.16], [0, 0, 0], [1, 0.85, 0.95], coat)), F(ball(0.11, 18), C, [0.02, 0.43, 0.08], [0, 0, 0], [1.3, 0.6, 1], { len: 0.12, density: 95 })); };
   const pointy = (r, l) => ears(() => group(F(cone(r, l, 32), C, [0, 0, 0], [0, 0, 0], [1, 1, 0.75]), m(cone(r * 0.62, l * 0.72), pink, [0, -0.03, r * 0.47])), 0.31, 0.45, 0.35);
-  const earC = kind === 'panda' ? '#2b2930' : C, disc = r => ears(s => group(F(ball(r), earC, [0, 0, 0], [0, 0, 0], [1, 1, 0.55]), F(ball(r * 0.6), kind === 'panda' ? '#4a4550' : cream, [-s * r * 0.12, -r * 0.1, r * 0.33], [0, 0, 0], [1, 1, 0.5], L)), 0.42, 0.36, 0.2);
+  const earC = kind === 'panda' ? '#2b2930' : C, disc = r => ears(s => group(F(ball(r, 36), earC, [0, 0, 0], [0, 0, 0], [1, 1, 0.55], { len: 0.045, tint: { at: [-s * r * 0.1, -r * 0.12, r * 0.55, r * 0.68], color: kind === 'panda' ? '#4a4550' : cream } })), 0.42, 0.36, 0.2);
   const muzzle = (c = cream) => h.add(F(ball(0.27, 32), c, [0, -0.17, 0.34], [0, 0, 0], [1.06, 0.86, 0.62], L), m(ball(0.068), nose, [0, -0.045, 0.5], [0.2, 0, 0], [1.25, 0.8, 0.75]), m(cyl(0.006, 0.006, 0.07, 6), nose, [0, -0.125, 0.522]));
   const FACE = { eyeX: 0.21, eyeY: 0.09, z: 0.405, lid: C, fur: 0.05, mouthY: -0.17, mouthZ: 0.518 }; let o = { ...FACE };
   switch (kind) {
@@ -119,7 +120,7 @@ export class Character {
     const r = this, k = plush ? 1.3 : 1; r.root = group(); r.hips = at(group(), 0, 0.5, 0); r.torso = group(); r.root.add(r.hips); r.hips.add(r.torso);
     if (!dressed) r.torso.add(kind === 'robot' ? m(box(0.74, 0.72, 0.52, 0.14), main, [0, 0.32, 0]) : F(pill(0.34, 0.24), main, [0, 0.31, 0], [0, 0, 0], [1, 1, 0.88]));
     else r.torso.add(F(ball(0.2, 20), hand, [0, 0.6, 0.06], [0, 0, 0], [1, 0.6, 0.9])); // neck
-    if (animal && !dressed) r.torso.add(F(ball(0.3, 36), kind === 'panda' || kind === 'penguin' ? '#ffffff' : '#' + shade(C, 0.6).getHexString(), [0, 0.28, 0.125], [0, 0, 0], [0.92, 1.1, 0.78], { len: 0.03, density: 95 }));
+    if (animal && !dressed) r.torso.add(F(ball(0.3, 36), kind === 'panda' || kind === 'penguin' ? '#ffffff' : '#' + shade(C, 0.6).getHexString(), [0, 0.28, 0.125], [0, 0, 0], [0.92, 1.1, 0.78], { len: 0.03, density: 115 }));
     if (kind === 'robot' && !dressed) r.torso.add(m(ball(0.1), glow(A, 1.3), [0, 0.42, 0.25], [0, 0, 0], [1, 1, 0.4]));
     const b = buildHead(kind, C, A, c.teeth); r.head = b.head; r.face = b.face; r.neck = at(group(b.head), 0, 0.72, 0); b.head.position.y = plush ? 0.42 : 0.36; if (plush) b.head.scale.setScalar(1.2); r.torso.add(r.neck);
     r.arms = [-1, 1].map(s => { const sh = at(group(), s * 0.35, 0.52, 0), el = at(group(), 0, -0.26, 0); sh.add(el); if (!dressed) sh.add(F(pill(0.092 * k, 0.2), limb, [0, -0.13, 0])); el.add(F(pill(0.085 * k, 0.16), kind === 'human' ? C : limb, [0, -0.1, 0]), F(ball(0.115 * k), hand, [0, -0.25, 0]), F(ball(0.05 * k, 14), hand, [-s * 0.085 * k, -0.2, 0.05], [0, 0, -s * 0.6], [0.8, 1.35, 0.9])); r.torso.add(sh); return { sh, el, s }; });
@@ -131,7 +132,7 @@ export class Character {
       r.brush = buildProp('toothbrush', '#2f8cff'); r.brush.children.forEach(x => { x.position.y -= 0.16; }); r.torso.add(r.brush); const M = mat('#ffffff', { roughness: 0.35, emissive: '#dff4ff', emissiveIntensity: 0.25 }), q = rng(3);
       r.foam = at(group(...Array.from({ length: 30 }, (_, i) => { const a = -0.3 + i / 29 * (Math.PI + 0.6), b = m(ball(0.013 + q() ** 2 * 0.036, 12), M, [Math.cos(a) * (0.128 + q() * 0.05), -0.02 - Math.sin(a) * (0.108 + q() * 0.05), 0.012 + q() * 0.02]); b.castShadow = false; b.userData.q = q(); return b; })), 0, -0.17, 0.525); r.head.add(r.foam);
       const G = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, d = i % 2 ? 0.13 : 1; G[i ? 'lineTo' : 'moveTo'](Math.cos(a) * d, Math.sin(a) * d); } const gm = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, side: THREE.DoubleSide });
-      r.glints = [[0.07, -0.19, 0.66, 0.24], [-0.13, -0.15, 0.66, 0.16], [0.27, 0, 0.66, 0.13], [-0.26, -0.27, 0.64, 0.11]].map(([x, y, z, k]) => { const g = new THREE.Mesh(new THREE.ShapeGeometry(G), gm); g.position.set(x, y, z); g.userData.k = k; r.head.add(g); return g; });
+      r.glints = [[0.07, -0.19, 0.66, 0.24], [-0.13, -0.15, 0.66, 0.16], [0.2, -0.31, 0.62, 0.11], [-0.26, -0.27, 0.64, 0.11]].map(([x, y, z, k]) => { const g = new THREE.Mesh(new THREE.ShapeGeometry(G), gm); g.position.set(x, y, z); g.userData.k = k; r.head.add(g); return g; });
     }
     accessorise(r, c.accessory, A); r.root.scale.setScalar(c.size * (plush ? 0.9 : 1));
   }

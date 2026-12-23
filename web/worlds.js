@@ -79,7 +79,7 @@ export function buildWorld(name, time, seed, speed) {
   if (d.fish) for (let i = 0; i < 9; i++) { const f = buildProp('fish', ['#ff9f1c', '#ffd23f', '#ff5d8f', '#7be0ff'][i % 4]), dir = r() < 0.5 ? 1 : -1, x0 = r() * 14, y = 1.5 + r() * 5, z = -4 - r() * 6, v = 0.6 + r() * 0.8; f.scale.setScalar(0.5 + r() * 0.6); f.rotation.y = dir > 0 ? 0 : Math.PI; root.add(f); ticks.push(t => { f.position.set(dir * ((x0 + v * t) % 14 - 7), y + Math.sin(t * 1.5 + i) * 0.2, z); const q = f.getObjectByName('fishtail'); if (q) q.rotation.y = Math.sin(t * 12 + i) * 0.5; }); }
 
   const inside = d.indoor || d.soft || name === 'studio', L = inside ? TIME.day : T;
-  const sun = new THREE.DirectionalLight(name === 'volcano' ? '#ffb38a' : L.sun, L.si); sun.position.set(3.2, 7, 5.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 7, bottom: -5, near: 0.5, far: 26 });
+  const sun = new THREE.DirectionalLight(name === 'volcano' ? '#ffb38a' : L.sun, L.si); sun.position.set(3.2, 7, 5.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 9; sun.shadow.intensity = 0.82; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 7, bottom: -5, near: 0.5, far: 26 });
   const rim = new THREE.DirectionalLight({ sunset: '#ff7b54', night: '#6f8cff', day: '#ffffff' }[time], d.soft ? 3.2 : 2.2); rim.position.set(-4, 4, -6);
   root.add(sun, sun.target, rim, new THREE.HemisphereLight(name === 'ocean' ? '#a8ecff' : L.sky, L.gnd, L.hi));
   return { root, fog, sun, rim, floating: !!d.none, update: t => ticks.forEach(f => f(t)) };

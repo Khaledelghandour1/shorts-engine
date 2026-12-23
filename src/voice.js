@@ -5,15 +5,15 @@ import { createRequire } from 'node:module';
 import { VOICES } from './schema.js';
 import { resample, SR } from './audio.js';
 
-export const MODEL = 'kokoro-int8-en-v0_19';
+export const MODEL = 'kokoro-multi-lang-v1_0';
 let tts;
 function load(root) {
   if (tts) return tts;
   const d = path.join(root, 'models', MODEL);
-  if (!fs.existsSync(path.join(d, 'model.int8.onnx'))) throw new Error('Voice model missing. Run: npm run setup');
+  if (!fs.existsSync(path.join(d, 'model.onnx'))) throw new Error('Voice model missing. Run: npm run setup');
   const sherpa = createRequire(import.meta.url)('sherpa-onnx-node');
   return tts = new sherpa.OfflineTts({
-    model: { kokoro: { model: `${d}/model.int8.onnx`, voices: `${d}/voices.bin`, tokens: `${d}/tokens.txt`, dataDir: `${d}/espeak-ng-data` }, numThreads: 4, provider: 'cpu' },
+    model: { kokoro: { model: `${d}/model.onnx`, voices: `${d}/voices.bin`, tokens: `${d}/tokens.txt`, dataDir: `${d}/espeak-ng-data`, lexicon: `${d}/lexicon-us-en.txt`, lang: 'en-us' }, numThreads: 4, provider: 'cpu' },
     maxNumSentences: 1,
   });
 }
@@ -45,8 +45,8 @@ export function speak(root, text, voice, speed) {
   return { samples, words, duration: samples.length / SR };
 }
 
-/** One word on its own, for singing. */
-export function sayWord(root, word, voice, speed = 0.95) { const e = load(root), r = e.generate({ text: word + '.', sid: VOICES[voice], speed }); return resample(trim(r.samples), r.sampleRate); }
+/** A word or phrase without captions, for singing. */
+export function sayWord(root, text, voice, speed = 0.95) { const e = load(root), r = e.generate({ text: /[.!?]$/.test(text) ? text : text + '.', sid: VOICES[voice], speed }); return resample(trim(r.samples), r.sampleRate); }
 
 export function envelope(samples, fps) {
   const n = Math.ceil(samples.length / SR * fps), h = SR / fps, out = [];

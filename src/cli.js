@@ -42,11 +42,11 @@ async function singScript({ script, dir, fps, envelope, sayWord }) {
     if (!(sc.seconds > 0)) throw new Error(`Scene ${i + 1}: a song needs "seconds" for every scene`);
     for (const l of sc.sing ?? []) song.lines.push({ ...l, beat: at / B + l.beat, scene: i }); for (const c of sc.cues ?? []) cues.push({ kind: c.sfx, at: at + c.at }); scenes.push({ ...sc, start: at, duration: sc.seconds, voiceAt: 0, words: [] }); at += sc.seconds;
   }
-  const words = path.join(dir, 'words'); fs.mkdirSync(words, { recursive: true }); // spoken words are kept, so changing the tune is quick
-  const { samples, words: sung } = vocal(song, at, (w, v) => { const f = path.join(words, `${song.voice}-${w.replace(/[^\p{L}]/gu, '_')}-${v}.f32`); if (!fs.existsSync(f)) fs.writeFileSync(f, Buffer.from(sayWord(root, w, song.voice, v).slice().buffer)); return new Float32Array(new Uint8Array(fs.readFileSync(f)).buffer); });
+  const { createHash } = await import('node:crypto'), { MODEL } = await import('./voice.js'), words = path.join(dir, 'words'); fs.mkdirSync(words, { recursive: true }); // spoken words are kept, so changing the tune is quick
+  const { samples, words: sung } = vocal(song, at, (w, v) => { const f = path.join(words, createHash('md5').update([MODEL, song.voice, w, v].join('|')).digest('hex') + '.f32'); if (!fs.existsSync(f)) fs.writeFileSync(f, Buffer.from(sayWord(root, w, song.voice, v).slice().buffer)); return new Float32Array(new Uint8Array(fs.readFileSync(f)).buffer); });
   const env = envelope(samples, fps), end = l => l.beat * B + sung.filter(w => w.line === l).reduce((t, w) => t + w.e - w.s, 0);
   for (const sc of scenes) { const mine = song.lines.filter(l => l.who === sc.speaker).map(l => [l.beat * B - 0.1, end(l) + 0.12]); sc.envelope = Array.from({ length: Math.round(sc.duration * fps) }, (_, f) => { const t = sc.start + f / fps; return mine.some(([a, b]) => t >= a && t <= b) ? env[Math.round(t * fps)] ?? 0 : 0; }); sc.words = sung.filter(w => w.s >= sc.start && w.s < sc.start + sc.duration).map(({ w, s, e }) => ({ w, s: s - sc.start, e: e - sc.start })); }
-  return { scenes, cues, duration: at, clips: [{ start: 0, samples: reverb(clear(samples), 0.08).map(v => v * 1.2) }], bed: band(song, at).map(v => v * 0.51) };
+  return { scenes, cues, duration: at, clips: [{ start: 0, samples: reverb(clear(samples), 0.08).map(v => v * 1.25) }], bed: band(song, at).map(v => v * 0.45) };
 }
 
 async function main() {

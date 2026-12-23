@@ -14,7 +14,7 @@ Needs Node.js 20 or newer.
 
 ```bash
 npm install
-npm run setup        # voice model (about 100 MB) and a browser for rendering
+npm run setup        # voice model (about 350 MB) and a browser for rendering
 ```
 
 For automatic scripts, sign in to Claude:

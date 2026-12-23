@@ -13,14 +13,14 @@
  "captions": false,
  "song": {
   "bpm": 120,
-  "transpose": -1,
+  "transpose": -3,
   "voice": "female_warm"
  },
  "cast": [
   {
    "id": "Teddy",
    "kind": "bear",
-   "color": "#c98645",
+   "color": "#cb935f",
    "accent": "#8fbdf2",
    "accessory": "none",
    "outfit": "pajamas",
@@ -32,7 +32,7 @@
   {
    "id": "Mama",
    "kind": "bear",
-   "color": "#e8bd8a",
+   "color": "#f0d2a8",
    "accent": "#ff9fbc",
    "accessory": "none",
    "outfit": "tshirt",
@@ -1340,15 +1340,7 @@
    "cues": [
     {
      "sfx": "water",
-     "at": 0.2
-    },
-    {
-     "sfx": "splash",
-     "at": 0.9
-    },
-    {
-     "sfx": "water",
-     "at": 1.6
+     "at": 1.9
     },
     {
      "sfx": "chime",
@@ -1362,9 +1354,9 @@
    "seconds": 8,
    "sing": [
     {
-     "beat": 1,
+     "beat": 1.5,
      "who": "narrator",
-     "sing": "Spit/60:1 and/60:.5 rinse,/64:1 now/64:1 look/65:1 and/67:.5 see!/62:1.5"
+     "sing": "Spit/60:.5 and/60:.5 rinse,/64:1.25 now/64:.75 look/65:1 and/67:.5 see!/62:1.25"
     },
     {
      "beat": 8.5,
@@ -1468,7 +1460,7 @@
     },
     {
      "sfx": "giggle",
-     "at": 3.0
+     "at": 3.4
     },
     {
      "sfx": "sparkle",
@@ -1636,19 +1628,24 @@
    "seconds": 7,
    "sing": [
     {
-     "beat": -1,
+     "beat": -1.75,
      "who": "Teddy",
      "sing": "Brush,/72:.75 brush,/67:.75 every/71:.5,69:.5 day!/67:1"
     },
     {
-     "beat": 2.5,
+     "beat": 2,
      "who": "Teddy",
      "sing": "Keep/67:.75 the/67:.5 cavities/69:.5,67:.5,65:.5 away!/64:.5,62:1"
     },
     {
-     "beat": 6.75,
+     "beat": 6.5,
      "who": "Teddy",
-     "sing": "Bye-bye,/64:.5,65:.5 friends!/67:.75 Hooray,/67:.5,71:.75 hooray!/71:.5,72:1.75"
+     "sing": "Bye-bye,/64:.5,65:.5 friends!/67:1"
+    },
+    {
+     "beat": 8.75,
+     "who": "Teddy",
+     "sing": "Hooray,/67:.5,71:1 hooray!/71:.5,72:1.75"
     }
    ],
    "narration": "Brush, brush, every day! Keep the cavities away! Bye-bye, friends! Hooray, hooray!",

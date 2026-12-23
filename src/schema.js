@@ -21,8 +21,8 @@ export const SFX = ['none', 'pop', 'whoosh', 'boom', 'ding', 'sparkle', 'boing',
 export const TRANSITIONS = ['cut', 'flash', 'fade', 'zoom', 'dissolve'];
 export const MOODS = ['upbeat', 'epic', 'mysterious', 'calm', 'spooky', 'sad'];
 export const VOICES = {
-  female_warm: 1, female_soft: 2, female_bright: 3, female_young: 4, female_british: 7, female_british_soft: 8,
-  male_deep: 5, male_friendly: 6, male_british: 9, male_british_deep: 10,
+  female_warm: 3, female_soft: 9, female_bright: 2, female_young: 10, female_british: 21, female_british_soft: 22,
+  male_deep: 17, male_friendly: 16, male_british: 25, male_british_deep: 26,
 };
 
 const Actor = z.object({

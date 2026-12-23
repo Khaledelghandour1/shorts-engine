@@ -70,6 +70,7 @@ export class Stage {
     let from = mix(q.from, q.to); if (q.orbit) { const g = lerp(q.orbit[0], q.orbit[1], e), d = lerp(q.from[2], (q.to ?? q.from)[2], e); from = [look[0] + S(g) * d, from[1], look[2] + Math.cos(g) * d]; }
     C.position.set(from[0] + S(t * 1.1) * 0.012, from[1] + S(t * 1.4) * 0.01, from[2]); C.lookAt(...look); const fov = q.fov ?? 40; if (C.fov !== fov) { C.fov = fov; C.updateProjectionMatrix(); }
     this.scene.traverse(o => { if (o.name === 'front') o.visible = q.look[2] + (q.orbit ? q.from[2] : q.from[2] - q.look[2]) < 2.2; else if (o.name === 'behind') o.visible = q.from[2] > -3.2; else if (o.name === 'side') o.visible = q.from[0] < 2.6; }); this.scene.environmentRotation.y = q.orbit ? 0 : Math.atan2(q.from[0] - q.look[0], q.from[2] - q.look[2]);
+    this.sharp = new THREE.Vector3(...(q.focus ?? look));
     // key light sits over the camera's right shoulder for each shot, as on a film set
     const dx = (q.orbit ? S(q.orbit[0] * 0.4) : q.from[0] - q.look[0]), dz = q.orbit ? Math.cos(q.orbit[0] * 0.4) : q.from[2] - q.look[2], g = Math.atan2(dx, dz) + 0.55, { sun, rim } = this.world; sun.position.set(S(g) * 6.5, 7, Math.cos(g) * 6.5); sun.target.position.set(q.look[0], 0.5, q.look[2]); rim.position.set(-S(g) * 6 - 2, 5, -Math.cos(g) * 6);
   }
@@ -116,5 +117,7 @@ export class Stage {
     // raise the subject so the captions and the Shorts buttons do not cover it
     C.setViewOffset(1080, 1920, 0, this.close ? 190 : 130, 1080, 1920);
   }
+  /** Distance from the camera to what should be sharp. */
+  focus() { const C = this.camera, d = new THREE.Vector3(); C.getWorldDirection(d); return this.sharp ? this.sharp.clone().sub(C.position).dot(d) : this.target.clone().sub(C.position).dot(d); }
   dispose() { this.scene.traverse(o => { if (o.type === 'Reflector' || o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); if (o.isMesh || o.isPoints) for (const q of [o.material].flat()) { q.map?.dispose(); q.dispose(); } o.shadow?.map?.dispose(); }); }
 }

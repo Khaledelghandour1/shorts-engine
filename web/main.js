@@ -1,11 +1,8 @@
 import { THREE, TAU, clamp, ease } from './kit.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Stage, loadModels } from './stage.js';
 import { FUR } from './fur.js';
+import { Look } from './look.js';
 import { drawOverlay } from './overlay.js';
 
 const q = new URLSearchParams(location.search), W = +(q.get('w') ?? 720), H = Math.round(W * 16 / 9), bloom = q.get('bloom') === '1';
@@ -13,15 +10,15 @@ FUR.shells = +(q.get('fur') ?? 18);
 const base = q.get('job') ?? '/job', job = await (await fetch(base + '/timeline.json')).json();
 await document.fonts.load('900 90px Montserrat');
 const out = document.getElementById('out'); out.width = W; out.height = H; const g = out.getContext('2d');
-const R = new THREE.WebGLRenderer({ antialias: !bloom, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-R.setSize(W, H, false); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 0.82;
+const R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+R.setSize(W, H, false); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NoToneMapping;
 const envMap = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture;
 const models = await loadModels(job.cast);
-let stage, cur = -1, composer, last;
-const SOFT = 0.45, render = () => bloom ? composer.render() : R.render(stage.scene, stage.camera);
+let stage, cur = -1, last;
+const look = new Look(R, W, H, bloom ? 0.42 : 0.2);
+const SOFT = 0.45, render = () => look.render(stage.scene, stage.camera, stage.focus(), stage.sc.shots ? 1 : 0.6);
 function show(i) {
   stage?.dispose(); stage = new Stage(job, i, models); stage.scene.environment = envMap; stage.scene.environmentIntensity = 0.3; cur = i;
-  if (bloom) { composer?.dispose(); composer = new EffectComposer(R); composer.setSize(W, H); composer.addPass(new RenderPass(stage.scene, stage.camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.28, 0.5, 0.9)); composer.addPass(new OutputPass()); }
 }
 // closing burst of light and stars
 function finish(g, sc, t) {
